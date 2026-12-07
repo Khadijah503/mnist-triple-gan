@@ -1,0 +1,25 @@
+{
+  "methode": "baseline (CNN sur les exemples étiquetés uniquement)",
+  "nb_labels": 100,
+  "iterations": 500,
+  "lr": 0.001,
+  "appareil": "cpu",
+  "graines": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "precision_test_par_graine": [
+    84.05,
+    86.88,
+    79.98,
+    81.49,
+    87.05
+  ],
+  "precision_test_moyenne": 83.89000000000001,
+  "precision_test_ecart_type": 2.8284059114632027,
+  "erreur_test_moyenne": 16.109999999999985,
+  "duree_moyenne_par_graine_s": 97.42157473564149
+}
