@@ -1,0 +1,30 @@
+% Architectures du générateur conditionnel G et du discriminateur de paires D (annexe de Li et al.).
+\begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}, x=1mm, y=1mm, font=\footnotesize,
+    blk/.style={cmx/data=#1, text width=15mm, minimum height=11mm}]
+  % ---------------- G
+  \node[anchor=west, font=\scriptsize\bfseries, text=cmx-accent] at (-8, 13) {GÉNÉRATEUR $G(y, z)$ : 702\,784 PARAMÈTRES};
+  \node[cmx/data=input, text width=13mm] (z) at (0, 4) {bruit $z$\\100};
+  \node[cmx/data=output, text width=13mm] (y) at (0, -6) {label $y$\\one-hot 10};
+  \node[cmx/op, minimum width=8mm] (cat) at (19, 0) {$[z, y]$};
+  \node[blk=state] (g1) at (38, 0) {dense 500\\BN, softplus};
+  \node[blk=state] (g2) at (60, 0) {dense 500\\BN, softplus};
+  \node[blk=state] (g3) at (82, 0) {dense 784\\sigmoïde};
+  \node[blk=input] (gx) at (104, 0) {image\\$28{\times}28$};
+  \draw[cmx/arrow] (z) -- (cat); \draw[cmx/arrow] (y) -- (cat);
+  \foreach \a/\b in {cat/g1, g1/g2, g2/g3, g3/gx} \draw[cmx/arrow] (\a) -- (\b);
+  % ---------------- D
+  \node[anchor=west, font=\scriptsize\bfseries, text=cmx-accent] at (-8, -18) {DISCRIMINATEUR $D(x, y)$ : 1\,428\,511 PARAMÈTRES};
+  \node[cmx/data=input, text width=13mm] (x) at (0, -27) {image $x$\\784};
+  \node[cmx/data=output, text width=13mm] (yd) at (0, -45) {label $y$\\one-hot 10};
+  \node[blk=state] (d1) at (24, -27) {bruit 0,3\\dense 1000};
+  \node[blk=state] (d2) at (46, -27) {bruit 0,5\\dense 500};
+  \node[blk=state] (d3) at (68, -27) {bruit 0,5\\dense 250};
+  \node[blk=output] (d4) at (90, -27) {dense 1\\logit};
+  \node[cmx/data=output, text width=17mm] (o) at (113, -27) {vraie paire ?\\$\sigma(\text{logit})$};
+  \foreach \a/\b in {x/d1, d1/d2, d2/d3, d3/d4, d4/o} \draw[cmx/arrow] (\a) -- (\b);
+  % le label est concaténé à l'entrée de chaque couche
+  \draw[color=cmx-output, line width=0.7pt] (yd.east) -- (79, -45);
+  \foreach \t in {13, 35, 57, 79} \draw[cmx/arrow, color=cmx-output] (\t, -45) -- (\t, -28.5);
+  \node[cmx/label, anchor=west] at (82, -45) {$y$ concaténé à chaque couche};
+  \node[cmx/label] at (46, -36) {LeakyReLU 0,2 après chaque couche cachée};
+\end{tikzpicture}

@@ -1,0 +1,25 @@
+# Configuration de compilation du projet MNIST 100 labels (lue par scripts/studio.py).
+# Les figures, le tableau et les valeurs de figures/generated/ sont produits par
+#   python figures/scripts/extract_dl.py
+# à partir du notebook exécuté et de ../resultats/. Ce script n'est pas déclaré en [prebuild]
+# car la compilation se fait dans une copie temporaire (chemin contenant « & ») où le notebook
+# parent n'est pas accessible : le lancer avant chaque build.
+[project]
+name = "mnist100-triplegan"
+engine = "lualatex"
+
+[prebuild]
+commands = []
+
+[[document]]
+name = "deck"
+source = "src/deck.tex"
+variants = ["talk", "static"]
+png = false
+
+[[document]]
+name = "report"
+source = "src/report.tex"
+
+[preview]
+dpi = 110

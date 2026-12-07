@@ -1,0 +1,44 @@
+% CNN de référence (aussi le classifieur C de Triple-GAN) : cartes de caractéristiques à l'échelle.
+% Hauteur d'un bloc proportionnelle à la taille spatiale, épaisseur croissante avec le nombre de canaux.
+\begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}, x=1mm, y=1mm, font=\footnotesize]
+  % \fm{x}{hauteur}{épaisseur}{couleur}{nom}
+  \providecommand{\fm}[5]{%
+    \foreach \d in {2,1,0} {\filldraw[draw=cmx-#4, fill=cmx-#4!\fpeval{10 + 8*\d}, line width=0.5pt]
+      ({#1 + \d*#3/3}, {-#2/2 + \d*1.2}) rectangle ++(#3/3 + 1.2, #2);}
+    \coordinate (#5w) at (#1, 0); \coordinate (#5e) at ({#1 + #3 + 1.2}, 0);
+    \coordinate (#5b) at ({#1 + #3/2}, {-#2/2 - 3});}
+  \fm{0}{25}{1.5}{input}{a}
+  \fm{17}{25}{6}{state}{b}
+  \fm{38}{12.6}{6}{state}{c}
+  \fm{56}{12.6}{9}{state}{d}
+  \fm{79}{6.3}{9}{state}{e}
+  % vecteurs
+  \filldraw[draw=cmx-state, fill=cmx-state!15] (100, -16) rectangle ++(2.5, 32); \coordinate (fw) at (100, 0); \coordinate (fe) at (102.5, 0);
+  \filldraw[draw=cmx-state, fill=cmx-state!25] (113, -9) rectangle ++(2.5, 18); \coordinate (gw) at (113, 0); \coordinate (ge) at (115.5, 0);
+  \filldraw[draw=cmx-output, fill=cmx-output!25] (126, -4) rectangle ++(2.5, 8); \coordinate (hw) at (126, 0);
+  % opérations
+  \foreach \u/\v/\t in {ae/bw/{conv $3\times3$}, be/cw/{max-pool}, ce/dw/{conv $3\times3$}, de/ew/{max-pool}, ee/fw/{flatten}, fe/gw/{dense}, ge/hw/{dense}} {
+    \draw[cmx/arrow] (\u) -- (\v);
+  }
+  \node[cmx/label, align=center] at (12, 17) {conv $3\times3$\\ReLU};
+  \node[cmx/label, align=center] at (31.5, 17) {max-pool\\$2\times2$};
+  \node[cmx/label, align=center] at (50.5, 17) {conv $3\times3$\\ReLU};
+  \node[cmx/label, align=center] at (72, 17) {max-pool\\$2\times2$};
+  \node[cmx/label, align=center] at (94.5, 21) {flatten};
+  \node[cmx/label, align=center] at (108, 21) {ReLU\\dropout 0,5};
+  \node[cmx/label, align=center] at (122, 21) {softmax};
+  % dimensions
+  \node[cmx/dim, align=center] at (1.5, -17) {$28{\times}28{\times}1$};
+  \node[cmx/dim, align=center] at (21, -17) {$28{\times}28{\times}32$};
+  \node[cmx/dim, align=center] at (42, -10.5) {$14{\times}14{\times}32$};
+  \node[cmx/dim, align=center] at (61, -10.5) {$14{\times}14{\times}64$};
+  \node[cmx/dim, align=center] at (84, -7.5) {$7{\times}7{\times}64$};
+  \node[cmx/dim] at (101, -19) {3136};
+  \node[cmx/dim] at (114, -12) {128};
+  \node[cmx/dim] at (127, -7) {10};
+  % paramètres
+  \node[cmx/dim, align=center] at (21, -24) {320 param.};
+  \node[cmx/dim, align=center] at (61, -24) {18\,496 param.};
+  \node[cmx/dim, align=center] at (108, -24) {401\,536 + 1\,290 param.};
+  \node[cmx/dim] at (64, -30) {Total : 421\,642 paramètres. La partie convolutive n'en compte que 18\,816.};
+\end{tikzpicture}

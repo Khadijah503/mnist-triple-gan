@@ -1,0 +1,30 @@
+% MLP de référence : 784 -> 512 -> 512 -> 10, toutes les connexions, dropout sur les couches cachées.
+\begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}, x=1mm, y=1mm, font=\footnotesize,
+    neur/.style={circle, draw=cmx-#1, fill=cmx-#1!12, line width=0.6pt, minimum size=4.2mm, inner sep=0pt}]
+  % image d'entrée stylisée
+  \draw[color=cmx-input, fill=cmx-input!8] (-30, -9) rectangle (-12, 9);
+  \foreach \i in {1,...,5} {\draw[color=cmx-input!35] (-30, -9 + 3*\i) -- (-12, -9 + 3*\i); \draw[color=cmx-input!35] (-30 + 3*\i, -9) -- (-30 + 3*\i, 9);}
+  \node[cmx/dim] at (-21, -13) {$28\times28$};
+  \draw[cmx/arrow] (-11, 0) -- node[cmx/label, above] {Flatten} (-3, 0);
+  % couches : x, nombre de neurones dessinés, couleur
+  \foreach \c/\x/\n/\col in {0/0/6/input, 1/30/5/state, 2/60/5/state, 3/90/4/output} {
+    \foreach \k in {1,...,\n} {
+      \node[neur=\col] (n\c-\k) at (\x, {(\n + 1)/2*7 - \k*7}) {};
+    }
+  }
+  % connexions complètes entre couches successives
+  \foreach \a/\na/\b/\nb in {0/6/1/5, 1/5/2/5, 2/5/3/4} {
+    \foreach \i in {1,...,\na} { \foreach \j in {1,...,\nb} {
+      \draw[color=cmx-muted!45, line width=0.25pt] (n\a-\i) -- (n\b-\j);
+    }}
+  }
+  % neurones éteints par le dropout (exemple)
+  \foreach \c/\k in {1/2, 1/4, 2/3} { \draw[color=cmx-error, line width=0.8pt] (n\c-\k.north west) -- (n\c-\k.south east); }
+  % légendes
+  \node[cmx/data=input, text width=19mm] at (0, -28) {entrée\\784 pixels};
+  \node[cmx/data=state, text width=19mm] at (30, -28) {Dense 512\\ReLU, dropout 0,2};
+  \node[cmx/data=state, text width=19mm] at (60, -28) {Dense 512\\ReLU, dropout 0,2};
+  \node[cmx/data=output, text width=19mm] at (90, -28) {Dense 10\\softmax};
+  \node[cmx/dim] at (45, -38) {401\,920 + 262\,656 + 5\,130 = 669\,706 paramètres, appris sur 100 exemples};
+  \node[cmx/label, text=cmx-error] at (45, 26) {barré : neurone éteint au hasard par le dropout};
+\end{tikzpicture}

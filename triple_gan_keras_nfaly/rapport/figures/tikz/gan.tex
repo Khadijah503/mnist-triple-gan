@@ -1,0 +1,15 @@
+% GAN classique à deux joueurs (cours 6) et sa variante semi-supervisée, avant Triple-GAN.
+\begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}, x=1mm, y=1mm, font=\footnotesize]
+  \node[cmx/data=input, text width=20mm] (z) at (0, -10) {bruit\\$z\sim\mathcal{N}(0, I)$};
+  \node[cmx/data=param, text width=18mm, minimum height=10mm] (G) at (30, -10) {Générateur\\$G$};
+  \node[cmx/data=state, text width=18mm] (gz) at (58, -10) {image\\générée $G(z)$};
+  \node[cmx/data=input, text width=18mm] (x) at (58, 10) {image réelle\\$x\sim p(x)$};
+  \node[cmx/data=param, text width=23mm, minimum height=10mm] (D) at (88, 0) {Discriminateur\\$D$};
+  \node[cmx/data=output, text width=22mm] (o) at (120, 0) {$D(x) \in [0, 1]$\\réelle ou fausse ?};
+  \draw[cmx/arrow] (z) -- (G);
+  \draw[cmx/arrow] (G) -- (gz);
+  \draw[cmx/arrow] (gz) -- (D);
+  \draw[cmx/arrow] (x) -- (D);
+  \draw[cmx/arrow] (D) -- (o);
+  \draw[cmx/arrow, dashed, color=cmx-accent] (D.south) to[bend left=25] node[cmx/label, below=2.5mm, text=cmx-accent] {gradient : $G$ apprend à tromper $D$} (G.south);
+\end{tikzpicture}
