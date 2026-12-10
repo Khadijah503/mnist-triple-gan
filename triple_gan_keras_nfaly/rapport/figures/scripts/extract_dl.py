@@ -48,7 +48,7 @@ figs = {
     "dl-labels.png": ("Les 100 exemples étiquetés", 0),
     "dl-reconstruction.png": ("reconstructions de l'auto-encodeur", 0),
     "dl-courbes.png": ("Erreur de test de C au fil", 0),
-    "dl-generation.png": ("ligne = label y, colonne = bruit z", 0),
+    "dl-generation.png": ("Images générées : ligne = label y", 0),
     "dl-interpolation.png": ("Interpolation linéaire de z", 0),
     "dl-bilan.png": ("erreur de test par méthode", 0),
     "dl-confusion.png": ("Matrice de confusion de Triple-GAN", 0),
@@ -56,6 +56,9 @@ figs = {
     "dl-augmentation.png": ("Augmentation : image originale", 0),
     "dl-pertes.png": ("Perte d'apprentissage des baselines", 0),
     "dl-tsne.png": ("t-SNE de 2 000 images de test", 0),
+    "dl-renforce.png": ("Images de G reconnues par C (%)", 0),
+    "dl-generation-renforce.png": ("Version renforcée : ligne = label y", 0),
+    "dl-bilan-general.png": ("toutes les méthodes du groupe", 0),
 }
 for name, (marker, k) in figs.items():
     (GEN / name).write_bytes(images(marker)[k])
@@ -90,6 +93,32 @@ vals = {
     "valGain": fr(m[best] - m["Triple-GAN"]),
     "valBestBase": best.replace("+", r"$+$"),
 }
+# version renforcée (implémentation PyTorch du groupe) : valeurs enregistrées et vérifiées dans le notebook
+ren = json.loads((RES / "version_renforcee" / "experiences.json").read_text(encoding="utf-8"))
+err = [r["erreur_test_finale"] for r in ren["triple_gan"]]
+base = [100 - p for p in ren["baseline"]["precision_test_par_graine"]]
+diag = ren["diagnostic"]
+pics = [100 - r["historique"]["precision_test"][10] for r in ren["triple_gan"]]      # époque 11 : R_P activée
+juges = texte("images de G reconnues (1 000 images)").split("images de G reconnues (1 000 images)")[1]
+vals |= {
+    "valTGplateau": fr(np.mean([h["erreur_test"][32] for h in hist.values()])),
+    "valR": fr(np.mean(err)), "valRsd": fr(np.std(err)), "valRmin": fr(min(err)), "valRmax": fr(max(err)),
+    "valRzero": fr(err[0]), "valRbase": fr(np.mean(base)), "valRbasesd": fr(np.std(base)),
+    "valRsansRP": fr(ren["sans_RP"]["erreur_test_finale"]),
+    "valRpicmin": fr(min(pics), 1), "valRpicmax": fr(max(pics), 1),
+    "valDiagGinit": fr(diag["initial"]["historique"]["accord_C_G"][-1], 1),
+    "valDiagGpaires": fr(diag["avec_paires_incoherentes"]["historique"]["accord_C_G"][-1], 1),
+    "valDiagEinit": fr(diag["initial"]["erreur_test_finale"]),
+    "valDiagEpaires": fr(diag["avec_paires_incoherentes"]["erreur_test_finale"]),
+    "valJugeMeme": fr(juges.split("même version :")[1].split("%")[0], 1),
+    "valJugeAutre": fr(juges.split("section 4 :")[1].split("%")[0], 1),
+}
+(GEN / "tab-renforce.tex").write_text(
+    "\\begin{tabular}{lrrr}\n\\toprule\nMéthode & Graines & Erreur (\\%) & Écart-type \\\\\n\\midrule\n"
+    f"Même réseau, 100 labels seuls & {len(base)} & {vals['valRbase']} & {vals['valRbasesd']} \\\\\n"
+    f"\\textbf{{Triple-GAN renforcé}} & {len(err)} & \\textbf{{{vals['valR']}}} & {vals['valRsd']} \\\\\n"
+    f"Triple-GAN renforcé sans $\\mathcal{{R}}_{{\\mathcal{{P}}}}$ & 1 & {vals['valRsansRP']} & -- \\\\\n"
+    "\\bottomrule\n\\end{tabular}\n", encoding="utf-8")
 (GEN / "val-dl.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in vals.items()),
                                 encoding="utf-8")
 
@@ -113,6 +142,14 @@ def bloc(marker, stop=None):
     + bloc("Z = 100", "discriminateur().summary") + "\n\n" + bloc("bce = keras.losses") + "\n\n"
     + bloc("def entrainer_triple_gan", "for g in GRAINES:") + "\n", encoding="utf-8")
 
+(CODE / "version_renforcee.py").write_text(
+    "# Version renforcée : classifieur et générateur (poids recopiés de l'implémentation PyTorch du groupe).\n"
+    + bloc("def classifieur_renforce():", "REN = f") + "\n\n"
+    "# Dans la perte de D (PyTorch) : paires incohérentes, vraie image et mauvais label, à rejeter.\n"
+    "# y_incoherent = (y_reel + torch.randint(1, 10, y_reel.shape)) % 10\n"
+    "# d_incoherent = discriminateur(x_reel, y_incoherent)\n"
+    "# perte_d = perte_d + F.binary_cross_entropy_with_logits(d_incoherent, torch.zeros_like(d_incoherent))\n",
+    encoding="utf-8")
 (CODE / "baselines_entrainement.py").write_text(
     "# Apprentissage des trois baselines sur les trois tirages.\n"
     + bloc("pertes = {}") + "\n", encoding="utf-8")

@@ -13,10 +13,10 @@
   \foreach \a/\b in {x/e1, e1/e2, e2/z, z/d1, d1/d2, d2/d3, d3/xh} \draw[cmx/arrow] (\a) -- (\b);
   \draw[color=cmx-accent, line width=0.6pt] (11, 9) -- node[cmx/label, above, text=cmx-text] {encodeur $f$} (45, 9);
   \draw[color=cmx-accent, line width=0.6pt] (60, 9) -- node[cmx/label, above, text=cmx-text] {décodeur $g$} (113, 9);
-  \draw[cmx/arrow, dashed] (x.south) -- ++(0, -6) -| node[cmx/label, pos=0.25, below] {perte de reconstruction $\mathrm{BCE}(x, \hat x)$, sans label} (xh.south);
+  \draw[cmx/arrow, dashed] (x.south) -- ++(0, -6) -| node[cmx/label, pos=0.25, below, xshift=14mm, yshift=-0.8mm] {perte de reconstruction $\mathrm{BCE}(x, \hat x)$, sans label} (xh.south);
   \node[anchor=west, font=\scriptsize\bfseries, text=cmx-accent] at (-7, 17) {PHASE 1 : 60\,000 IMAGES SANS LABEL};
   % phase 2
-  \node[anchor=west, font=\scriptsize\bfseries, text=cmx-accent] at (-7, -22) {PHASE 2 : LES 100 EXEMPLES ÉTIQUETÉS};
+  \node[anchor=west, font=\scriptsize\bfseries, text=cmx-accent] at (38, -23) {PHASE 2 : LES 100 EXEMPLES ÉTIQUETÉS};
   \node[blk=input] (x2) at (0, -34) {$x$};
   \node[cmx/data=param, text width=31mm, minimum height=11mm] (f2) at (27, -34) {encodeur $f$ appris\\gelé, puis fine-tuning};
   \node[cmx/data=output, text width=9mm, minimum height=11mm] (z2) at (52, -34) {code\\32};

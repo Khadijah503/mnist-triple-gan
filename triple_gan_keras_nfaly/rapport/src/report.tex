@@ -10,6 +10,7 @@
 \usepackage{booktabs}
 \usepackage{float}
 \usepackage{adjustbox}
+\usepackage{needspace}
 \addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
 \renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.1}\renewcommand{\floatpagefraction}{0.85}
@@ -26,8 +27,9 @@ augmentation de données), un pré-apprentissage par auto-encodeur, et Triple-GA
 génératif à trois joueurs (classifieur, générateur, discriminateur). Le réseau de convolution avec
 augmentation atteint \valCNNaug\,\% d’erreur de test, l’auto-encodeur n’apporte pas de gain, et
 Triple-GAN atteint \valTG\,\% (écart-type \valTGsd) avec un classifieur de même architecture que la
-baseline, après \valEpochs{} époques sur CPU. Il bat la meilleure baseline sur chacun des trois tirages
-et son générateur produit le chiffre demandé dans des styles variés.
+baseline, après \valEpochs{} époques sur CPU. Une version renforcée, avec un classifieur plus profond et un
+discriminateur obligé de vérifier le label, descend à \valR\,\% (écart-type \valRsd). Son générateur produit le
+chiffre demandé dans \valJugeMeme\,\% des cas.
 
 \smallskip
 \noindent\textbf{Mots-clés.}\enspace apprentissage semi-supervisé ; réseaux antagonistes génératifs ;
@@ -41,12 +43,13 @@ exploiter ces données non étiquetées. Le projet en donne une version extrême
 d’apprentissage de MNIST~\cite{lecun98}, on ne connaît le chiffre que de 100 images, soit 10 par
 classe, et l’on doit classer les 10\,000 images de test.
 
-Nous procédons en trois étapes. Nous mesurons d’abord ce que l’on obtient avec les seuls 100
+Nous procédons par étapes. Nous mesurons d’abord ce que l’on obtient avec les seuls 100
 exemples étiquetés (section~\ref{sec:baselines}). Nous essayons ensuite le pré-apprentissage non
 supervisé par auto-encodeur (section~\ref{sec:ae}). Nous implémentons enfin Triple-GAN~\cite{li17}, la
 méthode de l’article du projet, qui étend les GAN~\cite{goodfellow14} à trois joueurs
-(section~\ref{sec:tg}). La section~\ref{sec:res} compare les méthodes et la section~\ref{sec:disc}
-discute les résultats.
+(section~\ref{sec:tg}). La section~\ref{sec:res} compare ces méthodes. La section~\ref{sec:renf} présente la
+seconde implémentation du groupe, qui renforce Triple-GAN, et la section~\ref{sec:disc} discute les
+résultats.
 
 \section{Données et protocole}\label{sec:protocole}
 
@@ -56,14 +59,14 @@ donné, on choisit au hasard 10 images par classe parmi les 60\,000 : ce sont le
 étiqueté. Les labels des 59\,900 autres images ne sont jamais utilisés. La figure~\ref{fig:donnees}
 résume quelles données chaque méthode utilise.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\begin{adjustbox}{max width=\linewidth}\input{../figures/tikz/donnees}\end{adjustbox}
   \caption{Protocole. Les baselines n’utilisent que les 100 exemples étiquetés ; l’auto-encodeur et
     Triple-GAN utilisent aussi les 60\,000 images sans label (tirets). Le test ne sert qu’à mesurer.}
   \label{fig:donnees}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering
   \begin{minipage}[c]{0.4\linewidth}\centering
     \includegraphics[width=\linewidth]{dl-labels.png}
@@ -81,8 +84,8 @@ encore les tracés individuels, alors que celles des 6\,000 images de chaque cla
 (figure~\ref{fig:labels}). Dix exemples ne couvrent pas toutes les inclinaisons et épaisseurs : le
 risque principal est le sur-apprentissage.
 
-Chaque méthode est évaluée sur les trois mêmes tirages (graines 0, 1 et 2), ce qui donne une moyenne
-et un écart-type. La mesure est le taux d’erreur sur les 10\,000 images de test. Le test ne sert à
+Chaque méthode des sections~\ref{sec:baselines} à~\ref{sec:tg} est évaluée sur les trois mêmes tirages
+(graines 0, 1 et 2), ce qui donne une moyenne et un écart-type. La mesure est le taux d’erreur sur les 10\,000 images de test. Le test ne sert à
 aucun réglage : les hyper-paramètres sont fixés à l’avance, d’après l’article et les pratiques usuelles, et pour
 Triple-GAN on retient le classifieur de la dernière époque, sans choisir la meilleure.
 
@@ -114,7 +117,7 @@ Le MLP aplatit l’image en un vecteur de 784 pixels, puis applique deux couches
 $h = \mathrm{ReLU}(Wx + b)$ de 512 neurones, avec un dropout $q = 0{,}2$ (figure~\ref{fig:mlp}). Il est
 appris pendant 200 époques.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\begin{adjustbox}{max width=0.9\linewidth}\input{../figures/tikz/mlp}\end{adjustbox}
   \caption{Le MLP : chaque neurone est relié à tous les neurones de la couche précédente.}
   \label{fig:mlp}
@@ -137,7 +140,7 @@ sensible aux petits décalages. Notre CNN enchaîne deux blocs convolution et ma
 filtres), une couche dense de 128 neurones avec dropout $q = 0{,}5$ et la softmax
 (figure~\ref{fig:cnn}). Il est appris pendant 200 époques.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\begin{adjustbox}{max width=\linewidth}\input{../figures/tikz/cnn}\end{adjustbox}
   \caption{Le CNN, à l’échelle : la hauteur d’un bloc est proportionnelle à la taille de la carte,
     son épaisseur croît avec le nombre de filtres. Ce réseau sert aussi de classifieur $C$ à Triple-GAN.}
@@ -154,7 +157,7 @@ Le même CNN est appris pendant 400 époques, mais chaque image étiquetée est 
 $\pm18^\circ$), translatée (jusqu’à 10\,\%) et zoomée (jusqu’à 10\,\%) au hasard à chaque passage
 (figure~\ref{fig:aug}). Le réseau ne voit jamais deux fois exactement la même image.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\includegraphics[width=0.62\linewidth]{dl-augmentation.png}
   \caption{Augmentation : image originale (première colonne) et sept tirages aléatoires.}
   \label{fig:aug}
@@ -176,7 +179,7 @@ d’apprentissage la plus basse donne ici l’erreur de test la plus haute : c�
 sur-apprentissage. Ce CNN avec augmentation est la baseline à battre. Il n’utilise pourtant aucune des
 59\,900 images non étiquetées.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\includegraphics[width=0.7\linewidth]{dl-pertes.png}
   \caption{Perte d’apprentissage (entropie croisée sur les 100 exemples) des trois baselines, tirage 0,
     en échelle logarithmique.}
@@ -185,13 +188,13 @@ sur-apprentissage. Ce CNN avec augmentation est la baseline à battre. Il n’ut
 
 \section{Pré-apprentissage par auto-encodeur}\label{sec:ae}
 
-Une approche classique utilise les données non étiquetées pour apprendre une représentation, puis
-d’apprendre le classifieur sur cette représentation. Un auto-encodeur est formé d’un encodeur $f$, qui
+Une approche classique consiste à utiliser les données non étiquetées pour apprendre une représentation, puis
+à apprendre le classifieur sur cette représentation. Un auto-encodeur est formé d’un encodeur $f$, qui
 compresse l’image en un code de 32 nombres, et d’un décodeur $g$, qui la reconstruit
 (figure~\ref{fig:ae}). Les pixels étant dans $[0, 1]$, on minimise l’entropie croisée binaire entre
 l’image et sa reconstruction $\hat x = g(f(x))$ :
 \begin{equation}
-  \mathcal{L}_{\text{AE}} = -\frac{1}{n}\sum_{i=1}^{n}\sum_{p=1}^{784}
+  \mathcal{L}_{\text{AE}} = -\frac{1}{784\,n}\sum_{i=1}^{n}\sum_{p=1}^{784}
   \Big[x_{ip}\log \hat x_{ip} + (1 - x_{ip})\log(1 - \hat x_{ip})\Big].
 \end{equation}
 Aucun label n’intervient : l’auto-encodeur est appris sur les 60\,000 images, pendant 10 époques. Comme
@@ -199,7 +202,7 @@ pour l’apprentissage par transfert, on apprend ensuite une couche softmax sur 
 gelé (300 époques), puis on ajuste tout le réseau avec un petit pas, $10^{-4}$, pour ne pas détruire
 ce qui a été appris (100 époques).
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\begin{adjustbox}{max width=\linewidth}\input{../figures/tikz/autoencodeur}\end{adjustbox}
   \caption{Auto-encodeur convolutif. Phase 1 : apprentissage sans label par reconstruction. Phase 2 :
     l’encodeur appris sert d’extracteur de caractéristiques pour un classifieur appris sur les 100 labels.}
@@ -210,7 +213,7 @@ ce qui a été appris (100 époques).
 label. Le goulot de 32 nombres oblige l’encodeur à garder l’essentiel de l’image ; l’espoir est que cet
 essentiel contienne l’identité du chiffre, qu’il suffirait alors d’apprendre avec peu de labels.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\includegraphics[width=0.8\linewidth]{dl-reconstruction.png}
   \caption{Images de test (haut) et leurs reconstructions par l’auto-encodeur (bas).}
   \label{fig:rec}
@@ -234,7 +237,7 @@ Un GAN~\cite{goodfellow14} oppose un générateur $G$, qui transforme un bruit $
   \label{eq:gan}
 \end{equation}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\begin{adjustbox}{max width=0.95\linewidth}\input{../figures/tikz/gan}\end{adjustbox}
   \caption{GAN classique : $D$ apprend à séparer vraies et fausses images, $G$ apprend à le tromper.}
   \label{fig:gan}
@@ -264,7 +267,7 @@ chiffre choisi. Le discriminateur $D(x, y)$ n’a qu’un rôle : dire si une pa
 Ce schéma repose sur les deux factorisations de la loi jointe, $p(x,y) = p(x)\,p(y\mid x) =
 p(y)\,p(x\mid y)$.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\begin{adjustbox}{max width=\linewidth}\input{../figures/tikz/triplegan}\end{adjustbox}
   \caption{Triple-GAN. $D$ accepte les vraies paires étiquetées et rejette les paires formées par $C$
     et par $G$. Les flèches en tirets sont les pertes supervisées de $C$ : sur les exemples étiquetés
@@ -299,7 +302,7 @@ $\R{L} = \mathbb{E}_{p(x,y)}[-\log p_c(y\mid x)]$ (théorème~3.3). Trois termes
 \begin{itemize}
   \item \textbf{Perte pseudo-discriminante} $\R{P} = \mathbb{E}_{p_g}[-\log p_c(y\mid x)]$, de poids
     $\alpha_P = 0{,}1$ : $C$ apprend aussi sur les images de $G$, dont on connaît le label. Elle n’est
-    activée qu’à partir de la dixième époque, quand $G$ produit des chiffres lisibles.
+    activée qu’après la dixième époque, quand $G$ produit des chiffres lisibles.
   \item \textbf{Perte de confiance}, de poids 0,3 :
     $\R{U} = \mathbb{E}_{x}\big[H\big(p_c(\cdot\mid x)\big)\big] - \frac{1}{10}\sum_{k}\log \bar p_k$,
     où $H$ est l’entropie et $\bar p_k$ la probabilité moyenne de la classe $k$ sur le lot. Le premier
@@ -314,12 +317,13 @@ $\R{L} = \mathbb{E}_{p(x,y)}[-\log p_c(y\mid x)]$ (théorème~3.3). Trois termes
 Comme dans l’annexe de l’article, $G$ et $D$ sont des perceptrons multicouches
 (figure~\ref{fig:gd}).
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\begin{adjustbox}{max width=\linewidth}\input{../figures/tikz/gen_disc}\end{adjustbox}
   \caption{Générateur conditionnel $G$ et discriminateur de paires $D$.}
   \label{fig:gd}
 \end{figure}
 
+\needspace{7\baselineskip}
 \paragraph{Pourquoi ces choix.}
 \begin{itemize}
   \item Le classifieur $C$ a \emph{exactement l’architecture du CNN} de la figure~\ref{fig:cnn}, avec
@@ -344,61 +348,41 @@ puis $G$ à chaque lot (figure~\ref{fig:etape}). Chaque lot contient 100 images 
 60\,000 images ; nous en faisons \valEpochs, soit environ \valDuree{} minutes par époque sur CPU. Le
 notebook détecte aussi un GPU (sous Colab) et l’utilise.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\begin{adjustbox}{max width=\linewidth}\input{../figures/tikz/etape}\end{adjustbox}
   \caption{Une étape d’apprentissage de Triple-GAN : les trois mises à jour, dans l’ordre.}
   \label{fig:etape}
 \end{figure}
 
-\subsection{Récapitulatif des choix}
-
-\begin{table}[H]
-  \centering\footnotesize
-  \begin{tabular}{p{26mm}p{32mm}p{76mm}}
-    \toprule
-    Méthode & Données & Choix principaux \\
-    \midrule
-    MLP & 100 labels & 512-512, ReLU, dropout 0,2, Adam, 200 époques \\
-    CNN & 100 labels & 2 blocs conv $3\times3$ + max-pool, dropout 0,5, 200 époques \\
-    CNN + augm. & 100 labels & rotation $\pm18^\circ$, translation et zoom 10\,\%, 400 époques \\
-    Auto-encodeur & 60\,000 images + 100 labels & code 32, BCE, encodeur gelé puis fine-tuning \\
-    Triple-GAN & 60\,000 images + 100 labels & $C$ = CNN, $\alpha = 1/2$, $\alpha_P = 0{,}1$,
-      Adam $3\cdot10^{-4}$, 40 époques \\
-    \bottomrule
-  \end{tabular}
-  \caption{Les cinq méthodes comparées, les données qu’elles utilisent et leurs choix principaux.}
-  \label{tab:choix}
-\end{table}
-
 \section{Résultats}\label{sec:res}
 
-\begin{table}[H]
+\begin{table}[!htb]
   \centering\small\input{../figures/generated/tab-resultats}
   \caption{Erreur de test (\%) sur les 10\,000 images de test, pour trois tirages des 100 exemples
     étiquetés.}
   \label{tab:res}
 \end{table}
 
-Triple-GAN obtient l’erreur moyenne la plus faible, \valTG\,\%, soit \valGain{} point de
+Parmi ces méthodes, Triple-GAN obtient l’erreur moyenne la plus faible, \valTG\,\%, soit \valGain{} point de
 moins que la meilleure baseline (\valBestBase). Il la bat sur chacun des trois tirages et son
 écart-type est le plus faible. Comme $C$ a exactement l’architecture du CNN, la comparaison avec la
 ligne CNN isole l’effet de l’apprentissage semi-supervisé : à réseau égal, l’erreur passe de \valCNN{}
 à \valTG\,\%.
 
 La figure~\ref{fig:courbes} montre l’apprentissage. L’erreur de $C$ passe de \valTGepUn\,\% après une
-époque à \valTGepDix\,\% après dix, puis continue de baisser. Elle passe sous la baseline vers
-l’époque 30 et baisse encore à l’époque \valEpochs : l’apprentissage n’est pas terminé. L’activation de
-$\R{P}$ à l’époque 10 ne provoque pas de saut. Les coûts de $D$ et de $G$ restent stables, sans
+époque à \valTGepDix\,\% après dix. Elle passe sous la baseline vers l’époque 30, puis se stabilise autour de
+6\,\% (\valTGplateau\,\% en moyenne à l’époque 33, \valTG\,\% à l’époque \valEpochs). L’activation de
+$\R{P}$ après l’époque 10 ne provoque pas de saut. Les coûts de $D$ et de $G$ restent stables, sans
 divergence ni effondrement du générateur.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\includegraphics[width=\linewidth]{dl-courbes.png}
   \caption{À gauche, erreur de test de $C$ au fil des époques (échelle logarithmique) ; le pointillé
     gris est la moyenne du CNN avec augmentation. À droite, coûts de $D$ et de $G$.}
   \label{fig:courbes}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering
   \begin{minipage}[t]{0.48\linewidth}\centering
     \includegraphics[width=\linewidth]{dl-generation.png}
@@ -419,18 +403,83 @@ le style en continu sans changer le chiffre. Les images restent bruitées, car $
 perceptron appris peu de temps. Les erreurs restantes de $C$ (figure~\ref{fig:confusion}) portent sur
 des chiffres proches à l’écrit : 7 et 9, 6 et 5, 4 et 9.
 
-\begin{figure}[H]
-  \centering\includegraphics[width=0.55\linewidth]{dl-confusion.png}
-  \caption{Matrice de confusion du classifieur de Triple-GAN, tirage 0 (couleur en échelle logarithmique).}
-  \label{fig:confusion}
+\begin{figure}[!htb]
+  \centering
+  \begin{minipage}[t]{0.49\linewidth}\centering
+    \includegraphics[height=62mm]{dl-confusion.png}
+    \caption{Matrice de confusion du classifieur de Triple-GAN, tirage 0 (couleur en échelle logarithmique).}
+    \label{fig:confusion}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.47\linewidth}\centering
+    \includegraphics[height=62mm]{dl-generation-renforce.png}
+    \caption{Générateur de la version renforcée (section~\ref{sec:renf}), graine 0 : une ligne par label $y$, une
+      colonne par bruit $z$.}
+    \label{fig:genrenf}
+  \end{minipage}
 \end{figure}
+
+\section{Version renforcée de Triple-GAN}\label{sec:renf}
+
+Notre groupe a écrit une seconde implémentation, en PyTorch, qui vise d’abord la performance. Nous reprenons ici
+ses résultats enregistrés. Les poids ont été recopiés en Keras sans rien réapprendre, et le notebook retrouve
+les mêmes erreurs de test.
+
+\paragraph{Un générateur qui ignorait le label.} Lors des premiers essais, $G$ dessinait la même forme quel que soit
+le chiffre demandé. Notre explication tient aux paires montrées à $D$ : une image non étiquetée avec son pseudo-label
+sert tantôt d’exemple positif, tantôt d’exemple négatif. $D$ apprend alors à séparer vraies et fausses images sans
+vérifier le label. La correction consiste à lui montrer aussi de vraies images avec un \emph{mauvais} label, à rejeter :
+\begin{equation}
+  \mathcal{L}_D^{\text{renf}} = \mathcal{L}_D
+  + \lambda\,\mathbb{E}_{(x,y),\,y'\neq y}\big[-\log\big(1 - D(x, y')\big)\big], \qquad \lambda = 1,
+  \label{eq:incoherent}
+\end{equation}
+où $\mathcal{L}_D$ est le coût de $D$ de la section~\ref{sec:tg} et $y'$ un label tiré parmi les neuf autres. Pour un
+vrai « 3 » présenté avec le label 8, $D$ ne peut répondre « fausse paire » qu’en comparant l’image et le label. L’idée
+vient du discriminateur de Reed et al.~\cite{reed16} ; elle n’est pas dans l’article de Triple-GAN.
+
+\paragraph{Les autres changements.} $C$ a quatre convolutions avec normalisation par lot et une moyenne globale, soit
+132\,554 paramètres contre 421\,642 pour le CNN. Son pas vaut $10^{-3}$, et tous les pas décroissent linéairement sur la
+seconde moitié de l’apprentissage. $G$ reçoit le label à chaque couche. $D$ a cinq couches cachées et un bruit réduit
+de 0,5 à 0,2. Les corrections de $D$ ont été choisies en regardant les images de $G$, pas l’erreur de test.
+L’apprentissage dure 6\,000 lots, contre 24\,000 en section~\ref{sec:tg}. Les tirages des 100 labels
+diffèrent de ceux du tableau~\ref{tab:res} : les erreurs se comparent en moyenne, pas tirage par tirage.
+
+\begin{figure}[!htb]
+  \centering\includegraphics[width=\linewidth]{dl-renforce.png}
+  \caption{À gauche, part des images de $G$ reconnues par $C$ pendant le diagnostic (graine 0, sans $\R{P}$). À droite,
+    erreur de test de la première version (section~\ref{sec:tg}) et de la version renforcée, selon le nombre de lots vus.}
+  \label{fig:renf}
+\end{figure}
+
+\begin{table}[!htb]
+  \centering\small\input{../figures/generated/tab-renforce}
+  \caption{Version renforcée : erreur de test, moyenne et écart-type sur les graines.}
+  \label{tab:renf}
+\end{table}
+
+\paragraph{Résultats.} La version renforcée atteint \valR\,\% d’erreur, de \valRmin{} à \valRmax\,\% selon la graine
+(tableau~\ref{tab:renf}). À réseau égal, les 100 labels seuls donnent \valRbase\,\%. Dans le diagnostic
+(figure~\ref{fig:renf}), les paires incohérentes font passer les images de $G$ reconnues de \valDiagGinit{} à
+\valDiagGpaires\,\% après 1\,500 lots, et le bruit réduit fait atteindre ce niveau plus tôt. La version de la
+section~\ref{sec:tg}, apprise bien plus longtemps, finit elle aussi par respecter le label : la correction semble surtout
+accélérer cet apprentissage. À la fin, \valJugeMeme\,\% de 1\,000 images de $G$ (figure~\ref{fig:genrenf}) sont reconnues
+par le classifieur de la même version, et \valJugeAutre\,\% par celui de la section~\ref{sec:tg}, qui ne les a jamais
+vues. Quelques 8 restent pourtant proches d’un 3 ou d’un 5.
+
+L’erreur de $C$, elle, change peu avec les paires incohérentes (\valDiagEinit{} puis \valDiagEpaires\,\%). Son gain vient
+donc surtout d’ailleurs, sans doute de son architecture et de son pas d’apprentissage, que nous n’avons pas séparés.
+
+\paragraph{Ablation de $\R{P}$.} Sans cette perte, la graine 0 donne \valRsansRP\,\% au lieu de \valRzero\,\% : les images
+générées n’ont pas aidé $C$ ici. À l’activation de $\R{P}$, l’erreur remonte même entre \valRpicmin{} et
+\valRpicmax\,\% pendant une époque, avant de redescendre. Avec une seule graine, cette conclusion reste à confirmer.
 
 \section{Discussion}\label{sec:disc}
 
 \paragraph{Pourquoi Triple-GAN aide.} Les 100 exemples fixent les classes, mais ne
 couvrent pas les variations d’écriture. Triple-GAN en apporte deux sources. Le terme adverse oblige les
 pseudo-labels de $C$ sur les 60\,000 images à former des paires que $D$ juge vraisemblables. La perte
-$\R{P}$ donne à $C$ des images étiquetées supplémentaires, produites par $G$. L’auto-encodeur, lui,
+$\R{P}$ donne à $C$ des images étiquetées supplémentaires, produites par $G$ ; l’ablation de la
+section~\ref{sec:renf} suggère toutefois que ce second apport est faible dans nos conditions. L’auto-encodeur, lui,
 utilise les mêmes images non étiquetées, mais avec un objectif sans lien avec la classification.
 
 La figure~\ref{fig:tsne} le montre. On projette en deux dimensions, par t-SNE, 2\,000 images de test
@@ -441,7 +490,7 @@ neurones de $C$. Sur les pixels, certains chiffres sont déjà isolés (0, 1, 2,
 cachée de $C$ forme au contraire dix groupes bien séparés, un par chiffre : les images non étiquetées et
 générées lui ont appris une représentation organisée selon le label.
 
-\begin{figure}[H]
+\begin{figure}[!htb]
   \centering\includegraphics[width=\linewidth]{dl-tsne.png}
   \caption{t-SNE de 2\,000 images de test, colorées par leur vraie classe : pixels bruts, code de
     l’auto-encodeur et couche cachée du classifieur de Triple-GAN (tirage 0).}
@@ -449,14 +498,14 @@ générées lui ont appris une représentation organisée selon le label.
 \end{figure}
 
 \paragraph{Écart avec l’article.} L’article rapporte 0,91\,\% d’erreur~\cite{li17}. Notre résultat
-en est loin, pour trois raisons. Le classifieur est plus petit : nous avons gardé l’architecture de la
-baseline pour une comparaison équitable. Nous faisons \valEpochs{} époques sur CPU, contre plusieurs
-centaines sur GPU, et la courbe baisse encore. Enfin, les hyper-paramètres n’ont pas été réglés, faute
-de jeu de validation séparé.
+reste au-dessus, même avec la version renforcée (\valR\,\%). Nos apprentissages sont bien plus courts, sur
+CPU : l’article apprend pendant des centaines d’époques. Les hyper-paramètres n’ont pas été réglés, faute de
+jeu de validation étiqueté. Enfin, $\R{P}$ est activée très tôt, quand $G$ dessine encore des chiffres imparfaits.
 
-\paragraph{Limites.} Trois tirages donnent un écart-type indicatif seulement. Le résultat dépend aussi
-de choix d’implémentation (poids de $\R{U}$, époque d’activation de $\R{P}$) que nous n’avons pas
-étudiés séparément. Une étude d’ablation serait la suite naturelle.
+\paragraph{Limites.} Trois tirages donnent un écart-type indicatif seulement, et l’ablation comme le diagnostic
+ne portent que sur une graine. Les deux versions de Triple-GAN diffèrent par plusieurs choix à la fois : nous ne
+mesurons pas la part de chacun. La suite naturelle serait de répéter l’ablation sur plusieurs graines, d’apprendre la
+version renforcée plus longtemps et d’y ajouter l’augmentation de données.
 
 \section{Conclusion}
 
@@ -465,8 +514,9 @@ de données donnent une baseline solide, à \valCNNaug\,\% d’erreur. Le pré-a
 auto-encodeur n’aide pas, car reconstruire une image n’oblige pas à séparer les classes. Triple-GAN
 relie directement les images non étiquetées à la classification : le classifieur et le générateur
 s’améliorent ensemble sous le contrôle d’un seul discriminateur. Avec le même réseau que la baseline
-et un budget de calcul modeste, il descend à \valTG\,\% et produit des chiffres conditionnels
-reconnaissables.
+et un budget de calcul modeste, il descend à \valTG\,\%. La version renforcée atteint \valR\,\% et montre qu’il
+faut aussi regarder ce que fait chaque réseau : c’est en observant les images de $G$ que nous avons vu qu’il
+ignorait le label, et que nous l’avons corrigé.
 
 \begin{thebibliography}{9}
   \bibitem{li17} C.~Li, K.~Xu, J.~Zhu, B.~Zhang. Triple Generative Adversarial Nets. \emph{NIPS}, 2017.
@@ -476,10 +526,42 @@ reconnaissables.
     GANs. \emph{NIPS}, 2016.
   \bibitem{lecun98} Y.~LeCun, L.~Bottou, Y.~Bengio, P.~Haffner. Gradient-Based Learning Applied to
     Document Recognition. \emph{Proceedings of the IEEE}, 86(11), 1998.
+  \bibitem{reed16} S.~Reed, Z.~Akata, X.~Yan, L.~Logeswaran, B.~Schiele, H.~Lee. Generative Adversarial Text to
+    Image Synthesis. \emph{ICML}, 2016.
   \bibitem{goodfellow16} I.~Goodfellow, Y.~Bengio, A.~Courville. \emph{Deep Learning}. MIT Press, 2016.
 \end{thebibliography}
 
+\clearpage
 \appendix
+\section{Récapitulatif des méthodes}
+
+\begin{table}[H]
+  \centering\footnotesize
+  \begin{tabular}{p{26mm}p{32mm}p{76mm}}
+    \toprule
+    Méthode & Données & Choix principaux \\
+    \midrule
+    MLP & 100 labels & 512-512, ReLU, dropout 0,2, Adam, 200 époques \\
+    CNN & 100 labels & 2 blocs conv $3\times3$ + max-pool, dropout 0,5, 200 époques \\
+    CNN + augm. & 100 labels & rotation $\pm18^\circ$, translation et zoom 10\,\%, 400 époques \\
+    Auto-encodeur & 60\,000 images + 100 labels & code 32, BCE, encodeur gelé puis fine-tuning \\
+    Triple-GAN & 60\,000 images + 100 labels & $C$ = CNN, $\alpha = 1/2$, $\alpha_P = 0{,}1$,
+      Adam $3\cdot10^{-4}$, 40 époques \\
+    Triple-GAN renf. & 60\,000 images + 100 labels & $C$ à 4 convolutions, paires incohérentes, pas décroissant,
+      6\,000 lots \\
+    \bottomrule
+  \end{tabular}
+  \caption{Les méthodes comparées, les données qu’elles utilisent et leurs choix principaux.}
+  \label{tab:choix}
+\end{table}
+
+\begin{figure}[H]
+  \centering\includegraphics[width=0.85\linewidth]{dl-bilan-general.png}
+  \caption{Erreur de test de toutes les méthodes. Les tirages de la version renforcée diffèrent de ceux des autres
+    méthodes.}
+\end{figure}
+
+\clearpage
 \section{Code commenté}
 
 Le code ci-dessous est extrait automatiquement des cellules du notebook exécuté.
@@ -507,5 +589,8 @@ Le code ci-dessous est extrait automatiquement des cellules du notebook exécut�
 
 \subsection{Triple-GAN : boucle d’apprentissage}
 \cmxcodefilelight[language=Python, breaklines=true]{../code/tg_boucle.py}
+
+\subsection{Version renforcée : réseaux et paires incohérentes}
+\cmxcodefilelight[language=Python, breaklines=true]{../code/version_renforcee.py}
 
 \end{document}

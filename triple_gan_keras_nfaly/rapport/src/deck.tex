@@ -213,9 +213,9 @@
     L’article utilise une architecture plus grande et des centaines d’époques sur GPU.}
 \end{frame}
 
-\begin{frame}{L’erreur baisse encore à 40 époques : l’apprentissage n’est pas fini}
+\begin{frame}{L’erreur de Triple-GAN se stabilise autour de 6\,\%}
   \cmxkicker{Apprentissage}
-  \centering\includegraphics[width=0.8\linewidth]{dl-courbes.png}
+  \centering\includegraphics[width=0.8\linewidth]{dl-courbes.png}\par\raggedright
   \cmxNote{Triple-GAN passe sous le CNN avec augmentation vers l’époque 30. Les coûts de $D$ et de $G$ restent stables, sans divergence.}
 \end{frame}
 
@@ -235,12 +235,19 @@
   \raggedright\footnotesize t-SNE de 2\,000 images de test. Pixels et code de l’auto-encodeur mélangent 4/9 et 3/5/8 ; la couche cachée de $C$ forme dix groupes, un par chiffre.
 \end{frame}
 
+\begin{frame}{La version renforcée descend à \valR\,\%}
+  \cmxkicker{Version renforcée}
+  \centering\includegraphics[width=0.8\linewidth]{dl-renforce.png}\par\raggedright
+  \cmxNote{$C$ est plus profond et $D$ doit aussi rejeter de vraies images avec un mauvais label. À réseau égal, les
+    100 labels seuls donnent \valRbase\,\%.}
+\end{frame}
+
 \begin{frame}{Les limites de cette étude}
   \cmxkicker{Limites}
   \begin{cmxlimits}
     \limitation{Calcul}{40 époques sur CPU, contre des centaines sur GPU dans l’article.}
     \limitation{Architecture}{petit CNN pour $C$, choisi pour la comparaison, pas pour le score.}
-    \limitation{Évaluation}{trois tirages seulement ; écart-type indicatif.}
+    \limitation{Évaluation}{trois tirages seulement ; une seule graine pour l’ablation.}
   \end{cmxlimits}
 \end{frame}
 
@@ -249,7 +256,7 @@
   \begin{enumerate}
     \item Avec 100 labels, convolution et augmentation donnent déjà une baseline solide.
     \item Apprendre à reconstruire les images n’aide pas à séparer les classes.
-    \item Triple-GAN relie les images non étiquetées à la classification : \valTG\,\% contre \valCNNaug\,\%.
+    \item Triple-GAN relie les images non étiquetées à la classification : \valTG\,\% contre \valCNNaug\,\%, et \valR\,\% pour la version renforcée.
   \end{enumerate}
   \cmxTakeaway{À réseau égal, c’est la façon d’apprendre qui fait le gain.}
 \end{frame}

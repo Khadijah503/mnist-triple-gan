@@ -20,9 +20,9 @@
   \draw[cmx/arrow] (G) -- (pg);
   \draw[cmx/arrow] (pc) -- (D);
   \draw[cmx/arrow] (pg) -- (D);
-  \draw[cmx/arrow] (lab) -- node[cmx/label, above] {acceptée} (D);
+  \draw[cmx/arrow] (lab) -- node[cmx/label, above, pos=0.8] {acceptée} (D);
   \draw[cmx/arrow] (D) -- (out);
   % pertes supervisées de C
   \draw[cmx/arrow, dashed] (lab.north) to[bend left=12] node[cmx/label, pos=0.55, left] {$\mathcal{R}_{\mathcal{L}}$} (C.south west);
-  \draw[cmx/arrow, dashed] (pg.north west) to[bend left=10] node[cmx/label, pos=0.5, right] {$\mathcal{R}_{\mathcal{P}}$} (C.south east);
+  \draw[cmx/arrow, dashed] (pg.north west) to[bend left=10] node[cmx/label, pos=0.25, right] {$\mathcal{R}_{\mathcal{P}}$} (C.south east);
 \end{tikzpicture}
