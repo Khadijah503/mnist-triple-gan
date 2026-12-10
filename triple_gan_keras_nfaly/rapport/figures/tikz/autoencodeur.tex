@@ -1,0 +1,28 @@
+% Auto-encodeur convolutif (phase 1, sans label) puis classifieur sur le code (phase 2, 100 labels).
+\begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}, x=1mm, y=1mm, font=\footnotesize,
+    blk/.style={cmx/data=#1, text width=14.5mm, minimum height=11mm}]
+  % phase 1
+  \node[blk=input] (x) at (0, 0) {$x$\\$28{\times}28{\times}1$};
+  \node[blk=state] (e1) at (18, 0) {conv s2\\$14{\times}14{\times}32$};
+  \node[blk=state] (e2) at (36, 0) {conv s2\\$7{\times}7{\times}64$};
+  \node[cmx/data=output, text width=9mm, minimum height=11mm] (z) at (52, 0) {code\\32};
+  \node[blk=state] (d1) at (68, 0) {dense\\$7{\times}7{\times}64$};
+  \node[blk=state] (d2) at (86, 0) {deconv s2\\$14{\times}14{\times}32$};
+  \node[blk=state] (d3) at (104, 0) {deconv s2\\sigmoïde};
+  \node[blk=input] (xh) at (122, 0) {$\hat x$\\$28{\times}28{\times}1$};
+  \foreach \a/\b in {x/e1, e1/e2, e2/z, z/d1, d1/d2, d2/d3, d3/xh} \draw[cmx/arrow] (\a) -- (\b);
+  \draw[color=cmx-accent, line width=0.6pt] (11, 9) -- node[cmx/label, above, text=cmx-text] {encodeur $f$} (45, 9);
+  \draw[color=cmx-accent, line width=0.6pt] (60, 9) -- node[cmx/label, above, text=cmx-text] {décodeur $g$} (113, 9);
+  \draw[cmx/arrow, dashed] (x.south) -- ++(0, -6) -| node[cmx/label, pos=0.25, below, xshift=14mm, yshift=-0.8mm] {perte de reconstruction $\mathrm{BCE}(x, \hat x)$, sans label} (xh.south);
+  \node[anchor=west, font=\scriptsize\bfseries, text=cmx-accent] at (-7, 17) {PHASE 1 : 60\,000 IMAGES SANS LABEL};
+  % phase 2
+  \node[anchor=west, font=\scriptsize\bfseries, text=cmx-accent] at (38, -23) {PHASE 2 : LES 100 EXEMPLES ÉTIQUETÉS};
+  \node[blk=input] (x2) at (0, -34) {$x$};
+  \node[cmx/data=param, text width=31mm, minimum height=11mm] (f2) at (27, -34) {encodeur $f$ appris\\gelé, puis fine-tuning};
+  \node[cmx/data=output, text width=9mm, minimum height=11mm] (z2) at (52, -34) {code\\32};
+  \node[blk=state] (s2) at (68, -34) {dense 10\\softmax};
+  \node[blk=output] (y2) at (86, -34) {$p(y\mid x)$};
+  \foreach \a/\b in {x2/f2, f2/z2, z2/s2, s2/y2} \draw[cmx/arrow] (\a) -- (\b);
+  \draw[cmx/arrow, dashed] (e2.south) to[bend right=10] node[cmx/label, pos=0.5, left] {poids copiés} (f2.north);
+  \node[cmx/label, text width=30mm, align=left, anchor=west] at (97, -34) {entropie croisée\\sur les 100 labels};
+\end{tikzpicture}

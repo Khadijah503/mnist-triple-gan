@@ -1,0 +1,27 @@
+% Une étape d'apprentissage de Triple-GAN : le lot, puis les mises à jour de D, C et G dans cet ordre.
+\begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}, x=1mm, y=1mm, font=\footnotesize]
+  % le lot
+  \node[anchor=west, font=\scriptsize\bfseries, text=cmx-accent] at (-14, 25) {UN LOT};
+  \node[cmx/data=output, text width=26mm] (l) at (0, 15) {50 paires étiquetées\\$(x, y)$};
+  \node[cmx/data=input, text width=26mm] (u) at (0, 0) {100 images\\non étiquetées $x$};
+  \node[cmx/data=input, text width=26mm] (g) at (0, -15) {100 labels $y$\\et bruits $z$};
+  % les trois mises à jour
+  \node[cmx/data=param, text width=62mm, align=left, minimum height=10mm] (D) at (62, 15)
+    {\textbf{$D$} : accepter les vraies paires (et des images pseudo-étiquetées par $C$), rejeter $(x, C(x))$ et $(G(y,z), y)$};
+  \node[cmx/data=param, text width=62mm, align=left, minimum height=10mm] (C) at (62, 0)
+    {\textbf{$C$} : $\mathcal{R}_{\mathcal{L}}$ + terme adverse (REINFORCE) + $0{,}3\,\mathcal{R}_{\mathcal{U}}$ + $0{,}1\,\mathcal{R}_{\mathcal{P}}$ (dès l'époque 10)};
+  \node[cmx/data=param, text width=62mm, align=left, minimum height=10mm] (G) at (62, -15)
+    {\textbf{$G$} : produire des paires $(G(y,z), y)$ que $D$ accepte\\(coût non saturant)};
+  \node[cmx/stepmark] at (D.north west) {1};
+  \node[cmx/stepmark] at (C.north west) {2};
+  \node[cmx/stepmark] at (G.north west) {3};
+  \draw[cmx/arrow] (l.east) -- (D.west);
+  \draw[cmx/arrow] (u.east) -- (D.west);
+  \draw[cmx/arrow] (g.east) -- (D.west);
+  \draw[cmx/arrow] (l.east) -- (C.west);
+  \draw[cmx/arrow] (u.east) -- (C.west);
+  \draw[cmx/arrow] (g.east) -- (G.west);
+  \draw[cmx/arrow] (D.south) -- (C.north);
+  \draw[cmx/arrow] (C.south) -- (G.north);
+  \node[cmx/label, text width=22mm, align=center] at (114, 0) {Adam, $\eta = 3\cdot10^{-4}$\\$\beta_1 = 0{,}5$\\600 lots par époque\\40 époques};
+\end{tikzpicture}

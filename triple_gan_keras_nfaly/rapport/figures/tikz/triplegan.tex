@@ -1,0 +1,28 @@
+% Schéma de Triple-GAN : trois sources de paires (x, y) jugées par un seul discriminateur.
+\begin{tikzpicture}[every node/.append style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}}, x=1mm, y=1mm, font=\footnotesize]
+  % sources
+  \node[cmx/data=input, text width=27mm, align=center] (xu) at (0, 24) {image non étiquetée\\$x \sim p(x)$};
+  \node[cmx/data=input, text width=27mm, align=center] (lab) at (0, 0) {paire étiquetée\\$(x, y) \sim p(x, y)$};
+  \node[cmx/data=input, text width=27mm, align=center] (yz) at (0, -24) {label et bruit\\$y \sim p(y),\ z \sim p_z$};
+  % joueurs C et G
+  \node[cmx/data=param, minimum width=22mm, align=center] (C) at (40, 24) {Classifieur $C$\\$p_c(y\mid x)$};
+  \node[cmx/data=param, minimum width=22mm, align=center] (G) at (40, -24) {Générateur $G$\\$p_g(x\mid y)$};
+  % paires produites
+  \node[cmx/data=state, text width=22mm, align=center] (pc) at (76, 24) {$(x, \hat y)$\\pseudo-label};
+  \node[cmx/data=state, text width=22mm, align=center] (pg) at (76, -24) {$(G(y, z), y)$\\image générée};
+  % discriminateur
+  \node[cmx/data=param, minimum width=24mm, minimum height=14mm, align=center] (D) at (112, 0) {Discriminateur $D$\\$D(x, y)$};
+  \node[cmx/data=output, text width=22mm, align=center] (out) at (146, 0) {vraie paire\\ou fausse paire ?};
+  % flèches
+  \draw[cmx/arrow] (xu) -- (C);
+  \draw[cmx/arrow] (C) -- (pc);
+  \draw[cmx/arrow] (yz) -- (G);
+  \draw[cmx/arrow] (G) -- (pg);
+  \draw[cmx/arrow] (pc) -- (D);
+  \draw[cmx/arrow] (pg) -- (D);
+  \draw[cmx/arrow] (lab) -- node[cmx/label, above, pos=0.8] {acceptée} (D);
+  \draw[cmx/arrow] (D) -- (out);
+  % pertes supervisées de C
+  \draw[cmx/arrow, dashed] (lab.north) to[bend left=12] node[cmx/label, pos=0.55, left] {$\mathcal{R}_{\mathcal{L}}$} (C.south west);
+  \draw[cmx/arrow, dashed] (pg.north west) to[bend left=10] node[cmx/label, pos=0.25, right] {$\mathcal{R}_{\mathcal{P}}$} (C.south east);
+\end{tikzpicture}

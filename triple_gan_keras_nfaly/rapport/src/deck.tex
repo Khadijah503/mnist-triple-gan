@@ -1,0 +1,266 @@
+% =====================================================================
+%  Présentation : MNIST avec 100 labels, des baselines supervisées au Triple-GAN.
+%  Chiffres : ../figures/generated/val-dl.tex, produit par figures/scripts/extract_dl.py.
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{codematrix-setup}
+\input{../config}
+\usetheme{codematrix}
+\usepackage{adjustbox}
+\input{../figures/generated/val-dl}
+\graphicspath{{../figures/generated/}}
+\newcommand{\R}[1]{\mathcal{R}_{\mathcal{#1}}}
+
+\begin{document}
+
+\CoverFrame
+
+% ---------------------------------------------------------------------
+\begin{frame}{Le problème : 60\,000 images, mais 100 labels seulement}
+  \cmxkicker{Problème}
+  \cmxFigureText[0.5]{\includegraphics[height=48mm]{dl-labels.png}}{%
+    On connaît le chiffre de 10 images par classe.\par\vskip2mm
+    Les 59\,900 autres images d’apprentissage sont utilisables, mais sans leur label.\par\vskip2mm
+    Objectif : classer les 10\,000 images de test.\par\vskip2mm
+    \real}
+\end{frame}
+
+\begin{frame}{Dix exemples ne couvrent pas toute la variété d’un chiffre}
+  \cmxkicker{Données}
+  \centering\includegraphics[width=0.92\linewidth]{dl-moyennes.png}\par\vskip3mm
+  \raggedright\footnotesize Image moyenne par chiffre : sur ses 10 exemples (haut), on voit encore les tracés individuels ; sur les 6\,000 images de la classe (bas), elle est lisse. Le risque est le sur-apprentissage.
+\end{frame}
+
+\begin{frame}{Qui utilise quelles données}
+  \cmxkicker{Protocole}
+  \centering\begin{adjustbox}{max width=\linewidth, max height=42mm}\input{../figures/tikz/donnees}\end{adjustbox}\par\vskip3mm
+  \raggedright\footnotesize Trois tirages des 100 labels ; hyper-paramètres fixés à l’avance ; pour
+  Triple-GAN, la dernière époque. Le test ne sert qu’à mesurer, jamais à régler.
+\end{frame}
+
+% ---------------------------------------------------------------------
+\SectionFrame{01}{Les baselines}
+
+\begin{frame}{Toutes les baselines minimisent la même entropie croisée}
+  \cmxkicker{Éléments communs}
+  \cmxEquation{p(y = k \mid x) = \frac{e^{s_k}}{\sum_{j} e^{s_j}}, \qquad
+    \mathcal{L} = -\frac{1}{n}\sum_{i=1}^{n} \log p(y_i \mid x_i)}
+  \begin{cmxsymbols}
+    \cmxsym{s_k}{score de la classe $k$ en sortie du réseau}{10}
+    \cmxsym{n}{nombre d’exemples étiquetés}{100}
+  \end{cmxsymbols}
+  \cmxNote{ReLU dans les couches cachées, optimiseur Adam, dropout contre le sur-apprentissage.}
+\end{frame}
+
+\begin{frame}{Le MLP : 670\,000 paramètres pour 100 exemples}
+  \cmxkicker{Baseline 1}
+  \centering\begin{adjustbox}{max width=0.9\linewidth, max height=46mm}\input{../figures/tikz/mlp}\end{adjustbox}\par\vskip2mm
+  \raggedright\footnotesize Aucune notion de voisinage entre pixels : un chiffre décalé d’un pixel
+  est une autre image pour lui.
+\end{frame}
+
+\begin{frame}{Le CNN partage ses filtres sur toute l’image}
+  \cmxkicker{Baseline 2}
+  \centering\begin{adjustbox}{max width=\linewidth, max height=40mm}\input{../figures/tikz/cnn}\end{adjustbox}\par\vskip3mm
+  \raggedright\footnotesize Les filtres $3\times3$ détectent traits et courbes où qu’ils soient ; le
+  max-pooling tolère les petits décalages. Ce réseau sert aussi de classifieur $C$ à Triple-GAN.
+\end{frame}
+
+\begin{frame}{L’augmentation crée des exemples plausibles sans nouveau label}
+  \cmxkicker{Baseline 3}
+  \cmxFigureText[0.56]{\includegraphics[width=\linewidth]{dl-augmentation.png}}{%
+    Rotation jusqu’à $\pm18^\circ$, translation et zoom jusqu’à 10\,\%.\par\vskip2mm
+    Un chiffre légèrement tourné garde son label : on injecte cette connaissance.\par\vskip2mm
+    \real}
+\end{frame}
+
+\begin{frame}{Avec 100 exemples, la convolution et l’augmentation font l’essentiel}
+  \cmxkicker{Baselines supervisées}
+  \vskip3mm
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.3\textwidth}\cmxResult{\valMLP\,\%}{MLP 512-512}{\real}\end{column}
+    \begin{column}{0.3\textwidth}\cmxResult{\valCNN\,\%}{CNN (2 convolutions)}{\real}\end{column}
+    \begin{column}{0.3\textwidth}\cmxResult{\valCNNaug\,\%}{CNN + augmentation}{\real}\end{column}
+  \end{columns}
+  \vskip6mm
+  \cmxNote{Erreur de test moyenne sur trois tirages.}
+\end{frame}
+
+\begin{frame}{La perte d’apprentissage la plus basse donne la pire erreur de test}
+  \cmxkicker{Sur-apprentissage}
+  \cmxFigureText[0.6]{\includegraphics[width=\linewidth]{dl-pertes.png}}{Le MLP mémorise les 100 images (perte $10^{-4}$). Avec l’augmentation, la perte reste vers $10^{-1}$ : le réseau ne revoit jamais la même image, et généralise mieux.\par\vskip2mm\real}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\SectionFrame{02}{Auto-encodeur}
+
+\begin{frame}{Apprendre une représentation sans label, puis classer}
+  \cmxkicker{Pré-apprentissage}
+  \centering\begin{adjustbox}{max width=\linewidth, max height=52mm}\input{../figures/tikz/autoencodeur}\end{adjustbox}\par\vskip2mm
+  \raggedright\footnotesize Perte de reconstruction : entropie croisée binaire entre $x$ et
+  $\hat x = g(f(x))$, sur les 60\,000 images.
+\end{frame}
+
+\begin{frame}{L’auto-encodeur apprend à reconstruire, pas à séparer les classes}
+  \cmxkicker{Résultat}
+  \cmxTextFigure[0.42]{%
+    \begin{itemize}
+      \item Reconstructions fidèles.
+      \item Softmax sur le code gelé : \highlight{\valAElin\,\%}.
+      \item Après fine-tuning : \valAEft\,\%.
+    \end{itemize}}{\includegraphics[width=\linewidth]{dl-reconstruction.png}}
+\end{frame}
+
+% ---------------------------------------------------------------------
+\SectionFrame{03}{Triple-GAN}
+
+\begin{frame}{Rappel : un GAN oppose un générateur et un discriminateur}
+  \cmxkicker{GAN}
+  \centering\begin{adjustbox}{max width=\linewidth, max height=34mm}\input{../figures/tikz/gan}\end{adjustbox}\par\vskip1mm
+  \cmxEquation{\min_G \max_D\; \mathbb{E}_{x\sim p}[\log D(x)] + \mathbb{E}_{z}[\log(1 - D(G(z)))]}
+  \source{Goodfellow et al., 2014}
+\end{frame}
+
+\begin{frame}{À l’optimum, G reproduit la loi des données}
+  \cmxkicker{Ce que le jeu optimise}
+  \cmxEquation{D^*(x) = \frac{p(x)}{p(x) + p_g(x)}, \qquad
+    V(D^*, G) = -\log 4 + 2\,\mathrm{JS}(p \,\|\, p_g)}
+  \begin{itemize}
+    \item Minimiser en $G$ rapproche $p_g$ de $p$ ; à l’optimum, $D^* = 1/2$ partout.
+    \item En pratique, $G$ maximise $\log D(G(z))$ : version non saturante.
+    \item GAN conditionnel : $G(z, y)$ et $D(x, y)$, mais il faut un label par image réelle.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Un GAN à deux joueurs demande deux rôles incompatibles à D}
+  \cmxkicker{Pourquoi trois joueurs}
+  \cmxCompare{GAN semi-supervisé}{$D$ doit rejeter une image générée parfaite comme fausse,
+    et la classer correctement. $D$ ne voit pas le label : $G$ ne sait pas quel chiffre produire.}
+             {Triple-GAN}{Un classifieur $C$, un générateur conditionnel $G$, et un $D$ qui juge
+    seulement des paires (image, label).}
+  \vskip3mm
+  \cmxTakeaway{On sépare classer et générer, puis on les fait juger par le même arbitre.}
+  \source{Li et al., NIPS 2017}
+\end{frame}
+
+\begin{frame}{Trois sources de paires, un seul arbitre}
+  \cmxkicker{Architecture}
+  \centering\begin{adjustbox}{max width=0.92\linewidth}\input{../figures/tikz/triplegan}\end{adjustbox}\par\vskip3mm
+  \raggedright\footnotesize
+  $p(x,y) = p(x)\,p(y\mid x) = p(y)\,p(x\mid y)$ : $C$ modélise la première factorisation, $G$ la
+  seconde.
+\end{frame}
+
+\begin{frame}{Le jeu : D accepte les vraies paires, rejette celles de C et de G}
+  \cmxkicker{Fonction de coût}
+  \cmxEquation{\min_{C,G}\max_D\; \mathbb{E}_{p}\!\left[\log D\right]
+    + \alpha\,\mathbb{E}_{p_c}\!\left[\log(1-D)\right]
+    + (1-\alpha)\,\mathbb{E}_{p_g}\!\left[\log(1-D)\right]}
+  \begin{cmxsymbols}
+    \cmxsym{p(x,y)}{vraies paires étiquetées}{}
+    \cmxsym{p_c(x,y)}{image réelle et pseudo-label de $C$}{}
+    \cmxsym{p_g(x,y)}{label tiré et image générée par $G$}{}
+    \cmxsym{\alpha}{poids de $C$ face à $G$}{1/2}
+  \end{cmxsymbols}
+  \cmxNote{À l’équilibre, $p = \alpha\,p_c + (1-\alpha)\,p_g$ : si $C$ s’améliore, $G$ aussi.}
+\end{frame}
+
+\begin{frame}{Le classifieur apprend de quatre signaux}
+  \cmxkicker{Coût de C}
+  \begin{itemize}
+    \item $\R{L}$ : entropie croisée sur les 100 exemples étiquetés.
+    \item Terme adverse : REINFORCE, car le label prédit est discret.
+    \item $\R{P}$ : entropie croisée sur les images de $G$, à partir de l’époque 10 ($\alpha_P = 0{,}1$).
+    \item $\R{U}$ : prédictions confiantes et classes équilibrées sur les images non étiquetées.
+  \end{itemize}
+  \vskip4mm
+  \cmxTakeaway{$C$ a exactement l’architecture de la baseline CNN : seul l’apprentissage change.}
+\end{frame}
+
+\begin{frame}{G et D : deux perceptrons qui manipulent le label}
+  \cmxkicker{Architectures (annexe de l’article)}
+  \centering\begin{adjustbox}{max width=\linewidth, max height=44mm}\input{../figures/tikz/gen_disc}\end{adjustbox}\par\vskip2mm
+  \raggedright\footnotesize $D$ reçoit $y$ à chaque couche : il doit juger la cohérence image-label.
+  Le bruit gaussien l’empêche de devenir trop sûr de lui trop vite.
+\end{frame}
+
+\begin{frame}{Chaque lot met à jour D, puis C, puis G}
+  \cmxkicker{Apprentissage}
+  \centering\begin{adjustbox}{max width=\linewidth, max height=56mm}\input{../figures/tikz/etape}\end{adjustbox}
+\end{frame}
+
+\begin{frame}{Une étape d’apprentissage met à jour D, puis C, puis G}
+  \cmxkicker{Implémentation Keras}
+  \source{code/triple\_gan.py}
+  \cmxcodefile[firstline=50, lastline=56, breaklines=true]{../code/triple_gan.py}
+  \vskip2mm\footnotesize
+  Vraies paires contre paires de $C$ et de $G$, avec une boucle \texttt{tf.GradientTape}.
+\end{frame}
+
+% ---------------------------------------------------------------------
+\SectionFrame{04}{Résultats}
+
+\begin{frame}{Triple-GAN bat la meilleure baseline sur les trois tirages}
+  \cmxkicker{Résultats}
+  \vskip3mm
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.3\textwidth}\cmxResult{\valTG\,\%}{Triple-GAN, \valEpochs{} époques}{\real}\end{column}
+    \begin{column}{0.3\textwidth}\cmxResult{\valCNNaug\,\%}{CNN + augmentation}{\real}\end{column}
+    \begin{column}{0.3\textwidth}\cmxResult{0,91\,\%}{Triple-GAN publié (Li et al.)}{\real}\end{column}
+  \end{columns}
+  \vskip6mm
+  \cmxNote{Moyenne sur trois tirages ; Triple-GAN de \valTGmin{} à \valTGmax\,\% selon le tirage.
+    L’article utilise une architecture plus grande et des centaines d’époques sur GPU.}
+\end{frame}
+
+\begin{frame}{L’erreur de Triple-GAN se stabilise autour de 6\,\%}
+  \cmxkicker{Apprentissage}
+  \centering\includegraphics[width=0.8\linewidth]{dl-courbes.png}\par\raggedright
+  \cmxNote{Triple-GAN passe sous le CNN avec augmentation vers l’époque 30. Les coûts de $D$ et de $G$ restent stables, sans divergence.}
+\end{frame}
+
+\begin{frame}{G produit le chiffre demandé, dans des styles variés}
+  \cmxkicker{Générateur}
+  \cmxTextFigure[0.36]{%
+    \begin{itemize}
+      \item Une ligne par label $y$, une colonne par bruit $z$.
+      \item $C$ reconnaît le label demandé dans \highlight{\valAccord\,\%} des cas.
+      \item Images encore bruitées : $G$ est un simple MLP.
+    \end{itemize}}{\includegraphics[height=56mm]{dl-generation.png}}
+\end{frame}
+
+\begin{frame}{Seul le classifieur de Triple-GAN sépare les dix chiffres}
+  \cmxkicker{Représentations apprises}
+  \centering\includegraphics[width=0.76\linewidth]{dl-tsne.png}\par\vskip1mm
+  \raggedright\footnotesize t-SNE de 2\,000 images de test. Pixels et code de l’auto-encodeur mélangent 4/9 et 3/5/8 ; la couche cachée de $C$ forme dix groupes, un par chiffre.
+\end{frame}
+
+\begin{frame}{Notre Triple-GAN amélioré descend à \valR\,\%}
+  \cmxkicker{Amélioration}
+  \centering\includegraphics[width=0.8\linewidth]{dl-ameliore.png}\par\raggedright
+  \cmxNote{Nous prenons un $C$ plus profond, et $D$ doit aussi rejeter de vraies images avec un mauvais label. À réseau égal, les
+    100 labels seuls donnent \valRbase\,\%.}
+\end{frame}
+
+\begin{frame}{Les limites de cette étude}
+  \cmxkicker{Limites}
+  \begin{cmxlimits}
+    \limitation{Calcul}{40 époques sur CPU, contre des centaines sur GPU dans l’article.}
+    \limitation{Architecture}{notre amélioration change plusieurs choix à la fois.}
+    \limitation{Évaluation}{trois tirages seulement ; une seule graine pour l’ablation.}
+  \end{cmxlimits}
+\end{frame}
+
+\begin{frame}{Ce qu’il faut retenir}
+  \cmxkicker{Synthèse}
+  \begin{enumerate}
+    \item Avec 100 labels, convolution et augmentation donnent déjà une baseline solide.
+    \item Apprendre à reconstruire les images n’aide pas à séparer les classes.
+    \item Triple-GAN relie les images non étiquetées à la classification : \valTG\,\% contre \valCNNaug\,\%, puis \valR\,\% après amélioration.
+  \end{enumerate}
+  \cmxTakeaway{À réseau égal, c’est la façon d’apprendre qui fait le gain.}
+\end{frame}
+
+\ClosingFrame{Merci}{Questions ?}
+
+\end{document}

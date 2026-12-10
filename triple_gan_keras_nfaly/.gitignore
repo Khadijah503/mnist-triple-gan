@@ -1,0 +1,6 @@
+rapport/out/
+rapport/build/
+__pycache__/
+.ipynb_checkpoints/
+*.aux
+*.log
