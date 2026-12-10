@@ -1,5 +1,5 @@
 {
- "source": "resultats/ du dépôt du groupe (implémentation PyTorch)",
+ "source": "resultats/ de l'apprentissage en PyTorch (src/triple_gan.py)",
  "baseline": {
   "methode": "baseline (CNN sur les exemples étiquetés uniquement)",
   "nb_labels": 100,

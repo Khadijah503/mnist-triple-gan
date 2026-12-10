@@ -56,9 +56,9 @@ figs = {
     "dl-augmentation.png": ("Augmentation : image originale", 0),
     "dl-pertes.png": ("Perte d'apprentissage des baselines", 0),
     "dl-tsne.png": ("t-SNE de 2 000 images de test", 0),
-    "dl-renforce.png": ("Images de G reconnues par C (%)", 0),
-    "dl-generation-renforce.png": ("Version renforcée : ligne = label y", 0),
-    "dl-bilan-general.png": ("toutes les méthodes du groupe", 0),
+    "dl-ameliore.png": ("Images de G reconnues par C (%)", 0),
+    "dl-generation-ameliore.png": ("Triple-GAN amélioré : ligne = label y", 0),
+    "dl-bilan-general.png": ("MNIST avec 100 labels : toutes les méthodes", 0),
 }
 for name, (marker, k) in figs.items():
     (GEN / name).write_bytes(images(marker)[k])
@@ -93,8 +93,8 @@ vals = {
     "valGain": fr(m[best] - m["Triple-GAN"]),
     "valBestBase": best.replace("+", r"$+$"),
 }
-# version renforcée (implémentation PyTorch du groupe) : valeurs enregistrées et vérifiées dans le notebook
-ren = json.loads((RES / "version_renforcee" / "experiences.json").read_text(encoding="utf-8"))
+# Triple-GAN amélioré : valeurs mesurées à l'apprentissage et vérifiées dans le notebook
+ren = json.loads((RES / "triple_gan_ameliore" / "experiences.json").read_text(encoding="utf-8"))
 err = [r["erreur_test_finale"] for r in ren["triple_gan"]]
 base = [100 - p for p in ren["baseline"]["precision_test_par_graine"]]
 diag = ren["diagnostic"]
@@ -110,14 +110,14 @@ vals |= {
     "valDiagGpaires": fr(diag["avec_paires_incoherentes"]["historique"]["accord_C_G"][-1], 1),
     "valDiagEinit": fr(diag["initial"]["erreur_test_finale"]),
     "valDiagEpaires": fr(diag["avec_paires_incoherentes"]["erreur_test_finale"]),
-    "valJugeMeme": fr(juges.split("même version :")[1].split("%")[0], 1),
+    "valJugeMeme": fr(juges.split("classifieur C :")[1].split("%")[0], 1),
     "valJugeAutre": fr(juges.split("section 4 :")[1].split("%")[0], 1),
 }
-(GEN / "tab-renforce.tex").write_text(
+(GEN / "tab-ameliore.tex").write_text(
     "\\begin{tabular}{lrrr}\n\\toprule\nMéthode & Graines & Erreur (\\%) & Écart-type \\\\\n\\midrule\n"
     f"Même réseau, 100 labels seuls & {len(base)} & {vals['valRbase']} & {vals['valRbasesd']} \\\\\n"
-    f"\\textbf{{Triple-GAN renforcé}} & {len(err)} & \\textbf{{{vals['valR']}}} & {vals['valRsd']} \\\\\n"
-    f"Triple-GAN renforcé sans $\\mathcal{{R}}_{{\\mathcal{{P}}}}$ & 1 & {vals['valRsansRP']} & -- \\\\\n"
+    f"\\textbf{{Triple-GAN amélioré}} & {len(err)} & \\textbf{{{vals['valR']}}} & {vals['valRsd']} \\\\\n"
+    f"Triple-GAN amélioré sans $\\mathcal{{R}}_{{\\mathcal{{P}}}}$ & 1 & {vals['valRsansRP']} & -- \\\\\n"
     "\\bottomrule\n\\end{tabular}\n", encoding="utf-8")
 (GEN / "val-dl.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in vals.items()),
                                 encoding="utf-8")
@@ -142,13 +142,9 @@ def bloc(marker, stop=None):
     + bloc("Z = 100", "discriminateur().summary") + "\n\n" + bloc("bce = keras.losses") + "\n\n"
     + bloc("def entrainer_triple_gan", "for g in GRAINES:") + "\n", encoding="utf-8")
 
-(CODE / "version_renforcee.py").write_text(
-    "# Version renforcée : classifieur et générateur (poids recopiés de l'implémentation PyTorch du groupe).\n"
-    + bloc("def classifieur_renforce():", "REN = f") + "\n\n"
-    "# Dans la perte de D (PyTorch) : paires incohérentes, vraie image et mauvais label, à rejeter.\n"
-    "# y_incoherent = (y_reel + torch.randint(1, 10, y_reel.shape)) % 10\n"
-    "# d_incoherent = discriminateur(x_reel, y_incoherent)\n"
-    "# perte_d = perte_d + F.binary_cross_entropy_with_logits(d_incoherent, torch.zeros_like(d_incoherent))\n",
+(CODE / "triple_gan_ameliore.py").write_text(
+    "# Triple-GAN amélioré : classifieur et générateur, en Keras pour l'évaluation.\n"
+    + bloc("def classifieur_ameliore():", "AM = f") + "\n",
     encoding="utf-8")
 (CODE / "baselines_entrainement.py").write_text(
     "# Apprentissage des trois baselines sur les trois tirages.\n"

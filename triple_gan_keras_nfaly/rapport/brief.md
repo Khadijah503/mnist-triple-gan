@@ -21,6 +21,6 @@ Aucun gabarit imposé pour le rapport ni pour la soutenance.
 - Trois tirages des 100 labels (10 par classe) ; moyenne et écart-type rapportés.
 - Le jeu de test sert uniquement à l'évaluation ; pour Triple-GAN on rapporte la dernière époque, sans sélection.
 - Le classifieur de Triple-GAN a la même architecture que la baseline CNN, pour une comparaison équitable.
-- La version renforcée (implémentation PyTorch du groupe) n'est pas réapprise : ses poids sont recopiés en Keras et son erreur de test est vérifiée.
+- Le Triple-GAN amélioré est appris en PyTorch ; ses poids sont rechargés en Keras et son erreur de test est vérifiée dans le notebook.
 - Rapport limité à 14 pages hors annexe, bibliographie comprise.
 - Tous les nombres du rapport viennent de `figures/scripts/extract_dl.py`, lancé avant chaque compilation.

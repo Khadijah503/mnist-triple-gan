@@ -27,9 +27,9 @@ augmentation de données), un pré-apprentissage par auto-encodeur, et Triple-GA
 génératif à trois joueurs (classifieur, générateur, discriminateur). Le réseau de convolution avec
 augmentation atteint \valCNNaug\,\% d’erreur de test, l’auto-encodeur n’apporte pas de gain, et
 Triple-GAN atteint \valTG\,\% (écart-type \valTGsd) avec un classifieur de même architecture que la
-baseline, après \valEpochs{} époques sur CPU. Une version renforcée, avec un classifieur plus profond et un
-discriminateur obligé de vérifier le label, descend à \valR\,\% (écart-type \valRsd). Son générateur produit le
-chiffre demandé dans \valJugeMeme\,\% des cas.
+baseline, après \valEpochs{} époques sur CPU. Nous améliorons ensuite cette méthode, avec un classifieur plus profond et un
+discriminateur obligé de vérifier le label : l’erreur descend à \valR\,\% (écart-type \valRsd) et le générateur
+produit le chiffre demandé dans \valJugeMeme\,\% des cas.
 
 \smallskip
 \noindent\textbf{Mots-clés.}\enspace apprentissage semi-supervisé ; réseaux antagonistes génératifs ;
@@ -47,9 +47,8 @@ Nous procédons par étapes. Nous mesurons d’abord ce que l’on obtient avec 
 exemples étiquetés (section~\ref{sec:baselines}). Nous essayons ensuite le pré-apprentissage non
 supervisé par auto-encodeur (section~\ref{sec:ae}). Nous implémentons enfin Triple-GAN~\cite{li17}, la
 méthode de l’article du projet, qui étend les GAN~\cite{goodfellow14} à trois joueurs
-(section~\ref{sec:tg}). La section~\ref{sec:res} compare ces méthodes. La section~\ref{sec:renf} présente la
-seconde implémentation du groupe, qui renforce Triple-GAN, et la section~\ref{sec:disc} discute les
-résultats.
+(section~\ref{sec:tg}). La section~\ref{sec:res} compare ces méthodes. Nous améliorons ensuite
+Triple-GAN (section~\ref{sec:amelioration}), puis la section~\ref{sec:disc} discute les résultats.
 
 \section{Données et protocole}\label{sec:protocole}
 
@@ -411,59 +410,58 @@ des chiffres proches à l’écrit : 7 et 9, 6 et 5, 4 et 9.
     \label{fig:confusion}
   \end{minipage}\hfill
   \begin{minipage}[t]{0.47\linewidth}\centering
-    \includegraphics[height=62mm]{dl-generation-renforce.png}
-    \caption{Générateur de la version renforcée (section~\ref{sec:renf}), graine 0 : une ligne par label $y$, une
+    \includegraphics[height=62mm]{dl-generation-ameliore.png}
+    \caption{Générateur du Triple-GAN amélioré (section~\ref{sec:amelioration}), graine 0 : une ligne par label $y$, une
       colonne par bruit $z$.}
-    \label{fig:genrenf}
+    \label{fig:genam}
   \end{minipage}
 \end{figure}
 
-\section{Version renforcée de Triple-GAN}\label{sec:renf}
+\section{Amélioration de Triple-GAN}\label{sec:amelioration}
 
-Notre groupe a écrit une seconde implémentation, en PyTorch, qui vise d’abord la performance. Nous reprenons ici
-ses résultats enregistrés. Les poids ont été recopiés en Keras sans rien réapprendre, et le notebook retrouve
-les mêmes erreurs de test.
+Nous cherchons ensuite à améliorer ce premier résultat, en changeant le classifieur, le discriminateur et les
+réglages. Nous avons appris cette version en PyTorch, puis rechargé ses poids en Keras pour l’évaluer avec le même code.
 
-\paragraph{Un générateur qui ignorait le label.} Lors des premiers essais, $G$ dessinait la même forme quel que soit
+\paragraph{Un générateur qui ignorait le label.} Lors de nos premiers essais, $G$ dessinait la même forme quel que soit
 le chiffre demandé. Notre explication tient aux paires montrées à $D$ : une image non étiquetée avec son pseudo-label
 sert tantôt d’exemple positif, tantôt d’exemple négatif. $D$ apprend alors à séparer vraies et fausses images sans
-vérifier le label. La correction consiste à lui montrer aussi de vraies images avec un \emph{mauvais} label, à rejeter :
+vérifier le label. Nous ajoutons donc un terme à son coût, en nous inspirant de Reed et al.~\cite{reed16} : $D$ voit
+aussi de vraies images avec un \emph{mauvais} label, qu’il doit rejeter,
 \begin{equation}
-  \mathcal{L}_D^{\text{renf}} = \mathcal{L}_D
+  \mathcal{L}_D^{+} = \mathcal{L}_D
   + \lambda\,\mathbb{E}_{(x,y),\,y'\neq y}\big[-\log\big(1 - D(x, y')\big)\big], \qquad \lambda = 1,
   \label{eq:incoherent}
 \end{equation}
 où $\mathcal{L}_D$ est le coût de $D$ de la section~\ref{sec:tg} et $y'$ un label tiré parmi les neuf autres. Pour un
-vrai « 3 » présenté avec le label 8, $D$ ne peut répondre « fausse paire » qu’en comparant l’image et le label. L’idée
-vient du discriminateur de Reed et al.~\cite{reed16} ; elle n’est pas dans l’article de Triple-GAN.
+vrai « 3 » présenté avec le label 8, $D$ ne peut répondre « fausse paire » qu’en comparant l’image et le label.
 
 \paragraph{Les autres changements.} $C$ a quatre convolutions avec normalisation par lot et une moyenne globale, soit
 132\,554 paramètres contre 421\,642 pour le CNN. Son pas vaut $10^{-3}$, et tous les pas décroissent linéairement sur la
 seconde moitié de l’apprentissage. $G$ reçoit le label à chaque couche. $D$ a cinq couches cachées et un bruit réduit
-de 0,5 à 0,2. Les corrections de $D$ ont été choisies en regardant les images de $G$, pas l’erreur de test.
+de 0,5 à 0,2. Nous avons choisi ces corrections de $D$ en regardant les images de $G$, pas l’erreur de test.
 L’apprentissage dure 6\,000 lots, contre 24\,000 en section~\ref{sec:tg}. Les tirages des 100 labels
 diffèrent de ceux du tableau~\ref{tab:res} : les erreurs se comparent en moyenne, pas tirage par tirage.
 
 \begin{figure}[!htb]
-  \centering\includegraphics[width=\linewidth]{dl-renforce.png}
+  \centering\includegraphics[width=\linewidth]{dl-ameliore.png}
   \caption{À gauche, part des images de $G$ reconnues par $C$ pendant le diagnostic (graine 0, sans $\R{P}$). À droite,
-    erreur de test de la première version (section~\ref{sec:tg}) et de la version renforcée, selon le nombre de lots vus.}
-  \label{fig:renf}
+    erreur de test de Triple-GAN (section~\ref{sec:tg}) et du Triple-GAN amélioré, selon le nombre de lots vus.}
+  \label{fig:am}
 \end{figure}
 
 \begin{table}[!htb]
-  \centering\small\input{../figures/generated/tab-renforce}
-  \caption{Version renforcée : erreur de test, moyenne et écart-type sur les graines.}
-  \label{tab:renf}
+  \centering\small\input{../figures/generated/tab-ameliore}
+  \caption{Triple-GAN amélioré : erreur de test, moyenne et écart-type sur les graines.}
+  \label{tab:am}
 \end{table}
 
-\paragraph{Résultats.} La version renforcée atteint \valR\,\% d’erreur, de \valRmin{} à \valRmax\,\% selon la graine
-(tableau~\ref{tab:renf}). À réseau égal, les 100 labels seuls donnent \valRbase\,\%. Dans le diagnostic
-(figure~\ref{fig:renf}), les paires incohérentes font passer les images de $G$ reconnues de \valDiagGinit{} à
-\valDiagGpaires\,\% après 1\,500 lots, et le bruit réduit fait atteindre ce niveau plus tôt. La version de la
-section~\ref{sec:tg}, apprise bien plus longtemps, finit elle aussi par respecter le label : la correction semble surtout
-accélérer cet apprentissage. À la fin, \valJugeMeme\,\% de 1\,000 images de $G$ (figure~\ref{fig:genrenf}) sont reconnues
-par le classifieur de la même version, et \valJugeAutre\,\% par celui de la section~\ref{sec:tg}, qui ne les a jamais
+\paragraph{Résultats.} Le Triple-GAN amélioré atteint \valR\,\% d’erreur, de \valRmin{} à \valRmax\,\% selon la graine
+(tableau~\ref{tab:am}). À réseau égal, les 100 labels seuls donnent \valRbase\,\%. Dans le diagnostic
+(figure~\ref{fig:am}), les paires incohérentes font passer les images de $G$ reconnues de \valDiagGinit{} à
+\valDiagGpaires\,\% après 1\,500 lots, et le bruit réduit fait atteindre ce niveau plus tôt. Le générateur de la
+section~\ref{sec:tg}, appris bien plus longtemps, finit lui aussi par respecter le label : la correction semble surtout
+accélérer cet apprentissage. À la fin, \valJugeMeme\,\% de 1\,000 images de $G$ (figure~\ref{fig:genam}) sont reconnues
+par son propre classifieur, et \valJugeAutre\,\% par celui de la section~\ref{sec:tg}, qui ne les a jamais
 vues. Quelques 8 restent pourtant proches d’un 3 ou d’un 5.
 
 L’erreur de $C$, elle, change peu avec les paires incohérentes (\valDiagEinit{} puis \valDiagEpaires\,\%). Son gain vient
@@ -479,7 +477,7 @@ générées n’ont pas aidé $C$ ici. À l’activation de $\R{P}$, l’erreur 
 couvrent pas les variations d’écriture. Triple-GAN en apporte deux sources. Le terme adverse oblige les
 pseudo-labels de $C$ sur les 60\,000 images à former des paires que $D$ juge vraisemblables. La perte
 $\R{P}$ donne à $C$ des images étiquetées supplémentaires, produites par $G$ ; l’ablation de la
-section~\ref{sec:renf} suggère toutefois que ce second apport est faible dans nos conditions. L’auto-encodeur, lui,
+section~\ref{sec:amelioration} suggère toutefois que ce second apport est faible dans nos conditions. L’auto-encodeur, lui,
 utilise les mêmes images non étiquetées, mais avec un objectif sans lien avec la classification.
 
 La figure~\ref{fig:tsne} le montre. On projette en deux dimensions, par t-SNE, 2\,000 images de test
@@ -498,14 +496,14 @@ générées lui ont appris une représentation organisée selon le label.
 \end{figure}
 
 \paragraph{Écart avec l’article.} L’article rapporte 0,91\,\% d’erreur~\cite{li17}. Notre résultat
-reste au-dessus, même avec la version renforcée (\valR\,\%). Nos apprentissages sont bien plus courts, sur
+reste au-dessus, même après amélioration (\valR\,\%). Nos apprentissages sont bien plus courts, sur
 CPU : l’article apprend pendant des centaines d’époques. Les hyper-paramètres n’ont pas été réglés, faute de
 jeu de validation étiqueté. Enfin, $\R{P}$ est activée très tôt, quand $G$ dessine encore des chiffres imparfaits.
 
 \paragraph{Limites.} Trois tirages donnent un écart-type indicatif seulement, et l’ablation comme le diagnostic
-ne portent que sur une graine. Les deux versions de Triple-GAN diffèrent par plusieurs choix à la fois : nous ne
-mesurons pas la part de chacun. La suite naturelle serait de répéter l’ablation sur plusieurs graines, d’apprendre la
-version renforcée plus longtemps et d’y ajouter l’augmentation de données.
+ne portent que sur une graine. Notre amélioration change plusieurs choix à la fois : nous ne
+mesurons pas la part de chacun. La suite naturelle serait de répéter l’ablation sur plusieurs graines, d’apprendre le
+Triple-GAN amélioré plus longtemps et d’y ajouter l’augmentation de données.
 
 \section{Conclusion}
 
@@ -514,7 +512,7 @@ de données donnent une baseline solide, à \valCNNaug\,\% d’erreur. Le pré-a
 auto-encodeur n’aide pas, car reconstruire une image n’oblige pas à séparer les classes. Triple-GAN
 relie directement les images non étiquetées à la classification : le classifieur et le générateur
 s’améliorent ensemble sous le contrôle d’un seul discriminateur. Avec le même réseau que la baseline
-et un budget de calcul modeste, il descend à \valTG\,\%. La version renforcée atteint \valR\,\% et montre qu’il
+et un budget de calcul modeste, il descend à \valTG\,\%. Une fois amélioré, il atteint \valR\,\%. Nous retenons qu’il
 faut aussi regarder ce que fait chaque réseau : c’est en observant les images de $G$ que nous avons vu qu’il
 ignorait le label, et que nous l’avons corrigé.
 
@@ -547,7 +545,7 @@ ignorait le label, et que nous l’avons corrigé.
     Auto-encodeur & 60\,000 images + 100 labels & code 32, BCE, encodeur gelé puis fine-tuning \\
     Triple-GAN & 60\,000 images + 100 labels & $C$ = CNN, $\alpha = 1/2$, $\alpha_P = 0{,}1$,
       Adam $3\cdot10^{-4}$, 40 époques \\
-    Triple-GAN renf. & 60\,000 images + 100 labels & $C$ à 4 convolutions, paires incohérentes, pas décroissant,
+    Triple-GAN amélioré & 60\,000 images + 100 labels & $C$ à 4 convolutions, paires incohérentes, pas décroissant,
       6\,000 lots \\
     \bottomrule
   \end{tabular}
@@ -557,7 +555,7 @@ ignorait le label, et que nous l’avons corrigé.
 
 \begin{figure}[H]
   \centering\includegraphics[width=0.85\linewidth]{dl-bilan-general.png}
-  \caption{Erreur de test de toutes les méthodes. Les tirages de la version renforcée diffèrent de ceux des autres
+  \caption{Erreur de test de toutes les méthodes. Les tirages du Triple-GAN amélioré diffèrent de ceux des autres
     méthodes.}
 \end{figure}
 
@@ -590,7 +588,16 @@ Le code ci-dessous est extrait automatiquement des cellules du notebook exécut�
 \subsection{Triple-GAN : boucle d’apprentissage}
 \cmxcodefilelight[language=Python, breaklines=true]{../code/tg_boucle.py}
 
-\subsection{Version renforcée : réseaux et paires incohérentes}
-\cmxcodefilelight[language=Python, breaklines=true]{../code/version_renforcee.py}
+\subsection{Triple-GAN amélioré : réseaux}
+\cmxcodefilelight[language=Python, breaklines=true]{../code/triple_gan_ameliore.py}
+
+\subsection{Triple-GAN amélioré : fonctions de coût (PyTorch)}
+\cmxcodefilelight[language=Python, breaklines=true]{../code/ameliore_pertes.py}
+
+\subsection{Triple-GAN amélioré : préparation d’un lot (PyTorch)}
+\cmxcodefilelight[language=Python, breaklines=true]{../code/ameliore_lot.py}
+
+\subsection{Triple-GAN amélioré : mises à jour de \texorpdfstring{$D$, $C$ et $G$}{D, C et G} (PyTorch)}
+\cmxcodefilelight[language=Python, breaklines=true]{../code/ameliore_etape.py}
 
 \end{document}

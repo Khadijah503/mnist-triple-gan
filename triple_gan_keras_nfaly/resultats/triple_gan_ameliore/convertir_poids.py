@@ -1,10 +1,10 @@
-"""Recopie en Keras les poids de la version renforcée de Triple-GAN, apprise par le groupe en PyTorch.
+"""Recharge en Keras les poids de notre Triple-GAN amélioré, appris en PyTorch.
 
-Usage : python resultats/version_renforcee/convertir_poids.py <racine du dépôt du groupe>
+Usage : python resultats/triple_gan_ameliore/convertir_poids.py <racine du dépôt du projet>
 
-Aucun apprentissage ici. Le script lit resultats/**/modeles.pt et resultats.json du dépôt du groupe,
+Aucun apprentissage ici. Le script lit resultats/**/modeles.pt et resultats.json de l'apprentissage PyTorch,
 recopie C (3 graines, plus l'ablation sans R_P) et G (graine 0) dans les mêmes réseaux écrits en Keras,
-vérifie que l'erreur de test est celle enregistrée par le groupe, puis écrit :
+vérifie que l'erreur de test est celle mesurée à l'apprentissage, puis écrit :
     C_<graine>.weights.h5, C_sans_RP.weights.h5, G_0.weights.h5, experiences.json
 """
 import json
@@ -22,8 +22,8 @@ ICI = Path(__file__).resolve().parent
 K, Z = 10, 100
 
 
-# ---- architectures : copie conforme de la section « version renforcée » du notebook
-def classifieur_renforce():
+# ---- architectures : copie conforme de la section 6 du notebook
+def classifieur_ameliore():
     def bloc(n, noyau):
         return [layers.Conv2D(n, noyau, padding="same"), layers.BatchNormalization(epsilon=1e-5), layers.LeakyReLU(0.1)]
     return keras.Sequential([
@@ -31,17 +31,17 @@ def classifieur_renforce():
         *bloc(32, 5), layers.MaxPooling2D(), layers.Dropout(0.25),
         *bloc(64, 3), *bloc(64, 3), layers.MaxPooling2D(), layers.Dropout(0.25),
         *bloc(128, 3), layers.GlobalAveragePooling2D(), layers.Dropout(0.5),
-        layers.Dense(K)], name="C_renforce")
+        layers.Dense(K)], name="C_ameliore")
 
 
-def generateur_renforce():
+def generateur_ameliore():
     z, y = keras.Input((Z,)), keras.Input((K,))
     h = z
     for _ in range(2):
         h = layers.Dense(500)(layers.Concatenate()([h, y]))
         h = layers.Activation("softplus")(layers.BatchNormalization(epsilon=1e-5)(h))
     h = layers.Dense(784, activation="sigmoid")(layers.Concatenate()([h, y]))
-    return keras.Model([z, y], layers.Reshape((28, 28, 1))(h), name="G_renforce")
+    return keras.Model([z, y], layers.Reshape((28, 28, 1))(h), name="G_ameliore")
 
 
 def copier(modele, etat, prefixes):
@@ -71,18 +71,18 @@ def main(depot):
     sources["C_sans_RP"] = res / "ablation_sans_RP" / "graine_0"
     for nom, dossier in sources.items():
         etat = torch.load(dossier / "modeles.pt", map_location="cpu", weights_only=True)
-        C = copier(classifieur_renforce(), etat["classifieur"], noms_C)
+        C = copier(classifieur_ameliore(), etat["classifieur"], noms_C)
         err = 100 * float(np.mean(C.predict(x_test, batch_size=1000, verbose=0).argmax(1) != y_test))
         attendu = json.loads((dossier / "resultats.json").read_text(encoding="utf-8"))["erreur_test_finale"]
-        print(f"{nom:10s} erreur de test Keras {err:.2f} % | enregistrée par le groupe {attendu:.2f} %")
+        print(f"{nom:10s} erreur de test Keras {err:.2f} % | à l'apprentissage {attendu:.2f} %")
         assert abs(err - attendu) < 0.015, "conversion incorrecte"
         C.save_weights(ICI / f"{nom}.weights.h5")
         if nom == "C_0":
-            copier(generateur_renforce(), etat["generateur"], noms_G).save_weights(ICI / "G_0.weights.h5")
+            copier(generateur_ameliore(), etat["generateur"], noms_G).save_weights(ICI / "G_0.weights.h5")
 
-    # Historiques et réglages du groupe, réunis dans un seul fichier (valeurs recopiées telles quelles)
+    # Historiques et réglages de l'apprentissage, réunis dans un seul fichier (valeurs recopiées telles quelles)
     lire = lambda d: json.loads((res / d / "resultats.json").read_text(encoding="utf-8"))
-    exp = {"source": "resultats/ du dépôt du groupe (implémentation PyTorch)",
+    exp = {"source": "resultats/ de l'apprentissage en PyTorch (src/triple_gan.py)",
            "baseline": lire("baseline"),
            "triple_gan": [lire(f"triple_gan/graine_{g}") for g in range(3)],
            "sans_RP": lire("ablation_sans_RP/graine_0"),

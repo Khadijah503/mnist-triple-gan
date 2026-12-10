@@ -125,5 +125,5 @@ les fichiers des modèles.
 4. **Renvoyer** `modeles.pt` et `infos_modele.json` (méthode A ou B).
    Le Space se reconstruit seul.
 
-Le modèle du groupe est déjà en PyTorch : pour le montrer à la place du vôtre, il suffit d'adapter
+Notre Triple-GAN amélioré est déjà en PyTorch : pour le montrer dans la démonstration, il suffit d'adapter
 `modeles_torch.py` à ses réseaux et de charger son fichier `.pt`.

@@ -1,10 +1,10 @@
 # Classer MNIST avec seulement 100 labels : des réseaux supervisés au Triple-GAN
 
-Projet d'apprentissage profond (M2 MLDS). Ce dossier contient la version rendue par le groupe (Keras / TensorFlow), à côté de la version PyTorch du reste du dépôt, dont elle reprend les résultats. Auteurs : Aya El Yaouti, Khadidiatou Diome et N'Faly Sylla.
+Projet d'apprentissage profond (M2 MLDS). Ce dossier contient notre rendu : notebook, rapport et présentation. Le code d'apprentissage du Triple-GAN amélioré (PyTorch) est dans `src/`, à la racine du dépôt. Auteurs : Aya El Yaouti, Khadidiatou Diome et N'Faly Sylla.
 
-On dispose des 60 000 images d'apprentissage de MNIST, mais du label de 100 d'entre elles seulement (10 par chiffre). On compare des réseaux appris sur ces 100 exemples, un pré-apprentissage par auto-encodeur et Triple-GAN (Li et al., NIPS 2017), dans deux versions : la première garde le réseau de la baseline, la version renforcée vise la performance.
+On dispose des 60 000 images d'apprentissage de MNIST, mais du label de 100 d'entre elles seulement (10 par chiffre). On compare des réseaux appris sur ces 100 exemples, un pré-apprentissage par auto-encodeur et Triple-GAN (Li et al., NIPS 2017), que nous améliorons ensuite.
 
-Démonstration en ligne (première version, tirage 0) : https://huggingface.co/spaces/8sylla/mnist-100-labels-triple-gan
+Démonstration en ligne (Triple-GAN, tirage 0) : https://huggingface.co/spaces/8sylla/mnist-100-labels-triple-gan
 
 | Méthode | Erreur de test (moyenne sur 3 tirages) |
 |---|---|
@@ -12,10 +12,10 @@ Démonstration en ligne (première version, tirage 0) : https://huggingface.co/s
 | CNN | 13,37 % |
 | CNN + augmentation | 6,61 % |
 | Auto-encodeur + fine-tuning | 25,25 % |
-| Triple-GAN, première version (40 époques, CPU) | 5,83 % |
-| **Triple-GAN, version renforcée** | **2,45 %** |
+| Triple-GAN (40 époques, CPU) | 5,83 % |
+| **Triple-GAN amélioré** | **2,45 %** |
 
-La version renforcée est la seconde implémentation du groupe, en PyTorch : classifieur plus profond, discriminateur qui doit aussi rejeter de vraies images avec un mauvais label. Elle a ses propres tirages des 100 labels. Ses poids sont recopiés en Keras, et le notebook vérifie ses erreurs de test sans rien réapprendre.
+Le Triple-GAN amélioré a un classifieur plus profond, et son discriminateur doit aussi rejeter de vraies images avec un mauvais label. Nous l'avons appris en PyTorch, avec ses propres tirages des 100 labels, puis rechargé en Keras : le notebook vérifie ses erreurs de test.
 
 ## Contenu
 
@@ -25,7 +25,7 @@ La version renforcée est la seconde implémentation du groupe, en PyTorch : cla
 | `MNIST100_TripleGAN_….html` | version web du notebook |
 | `Rapport_MNIST100_TripleGAN_….pdf` | rapport au format article (14 pages, puis annexes) |
 | `Presentation_MNIST100_TripleGAN_….pdf` | présentation |
-| `resultats/` | poids appris (auto-encodeur, Triple-GAN) et historiques ; `version_renforcee/` contient ceux de la version renforcée et le script de conversion |
+| `resultats/` | poids appris (auto-encodeur, Triple-GAN) et historiques ; `triple_gan_ameliore/` contient ceux du Triple-GAN amélioré et le script de conversion |
 | `rapport/` | sources LaTeX, schémas TikZ et scripts d'extraction des figures |
 | `space_huggingface/` | démonstration Gradio pour Hugging Face Spaces (dessiner un chiffre, générer des chiffres) ; voir `GUIDE_MISE_EN_LIGNE.md` |
 

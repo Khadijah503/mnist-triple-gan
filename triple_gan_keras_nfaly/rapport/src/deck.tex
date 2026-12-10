@@ -235,10 +235,10 @@
   \raggedright\footnotesize t-SNE de 2\,000 images de test. Pixels et code de l’auto-encodeur mélangent 4/9 et 3/5/8 ; la couche cachée de $C$ forme dix groupes, un par chiffre.
 \end{frame}
 
-\begin{frame}{La version renforcée descend à \valR\,\%}
-  \cmxkicker{Version renforcée}
-  \centering\includegraphics[width=0.8\linewidth]{dl-renforce.png}\par\raggedright
-  \cmxNote{$C$ est plus profond et $D$ doit aussi rejeter de vraies images avec un mauvais label. À réseau égal, les
+\begin{frame}{Notre Triple-GAN amélioré descend à \valR\,\%}
+  \cmxkicker{Amélioration}
+  \centering\includegraphics[width=0.8\linewidth]{dl-ameliore.png}\par\raggedright
+  \cmxNote{Nous prenons un $C$ plus profond, et $D$ doit aussi rejeter de vraies images avec un mauvais label. À réseau égal, les
     100 labels seuls donnent \valRbase\,\%.}
 \end{frame}
 
@@ -246,7 +246,7 @@
   \cmxkicker{Limites}
   \begin{cmxlimits}
     \limitation{Calcul}{40 époques sur CPU, contre des centaines sur GPU dans l’article.}
-    \limitation{Architecture}{petit CNN pour $C$, choisi pour la comparaison, pas pour le score.}
+    \limitation{Architecture}{notre amélioration change plusieurs choix à la fois.}
     \limitation{Évaluation}{trois tirages seulement ; une seule graine pour l’ablation.}
   \end{cmxlimits}
 \end{frame}
@@ -256,7 +256,7 @@
   \begin{enumerate}
     \item Avec 100 labels, convolution et augmentation donnent déjà une baseline solide.
     \item Apprendre à reconstruire les images n’aide pas à séparer les classes.
-    \item Triple-GAN relie les images non étiquetées à la classification : \valTG\,\% contre \valCNNaug\,\%, et \valR\,\% pour la version renforcée.
+    \item Triple-GAN relie les images non étiquetées à la classification : \valTG\,\% contre \valCNNaug\,\%, puis \valR\,\% après amélioration.
   \end{enumerate}
   \cmxTakeaway{À réseau égal, c’est la façon d’apprendre qui fait le gain.}
 \end{frame}
