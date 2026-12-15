@@ -8,6 +8,25 @@ Méthode : **Triple-GAN** (Li et al., NIPS 2017), un classifieur, un générateu
 
 Projet de groupe du Master 2 Machine Learning pour la Science des Données (Université Paris Cité), par Aya El Yaouti, Khadidiatou Diome et N'Faly Sylla.
 
+## Aperçu
+
+![Chiffres produits par le générateur, une ligne par classe demandée.](docs/captures/generes.jpg)
+*Chiffres produits par le générateur, une ligne par classe demandée.*
+
+![Les images de MNIST : seules 100 d’entre elles (10 par chiffre) ont un label.](docs/captures/exemples.jpg)
+*Les images de MNIST : seules 100 d’entre elles (10 par chiffre) ont un label.*
+
+![Entraînement : précision du classifieur et pertes adversariales au fil des époques.](docs/captures/courbes.jpg)
+*Entraînement : précision du classifieur et pertes adversariales au fil des époques.*
+
+![Diagnostic du générateur : part de ses chiffres reconnus par le classifieur, 43,6 % avec la version initiale contre 89 % avec la version améliorée.](docs/captures/diagnostic.jpg)
+*Diagnostic du générateur : part de ses chiffres reconnus par le classifieur, 43,6 % avec la version initiale contre 89 % avec la version améliorée.*
+
+![La démo en ligne sur Hugging Face : dessiner un chiffre pour le faire classer.](docs/captures/demo.jpg)
+*La démo en ligne sur Hugging Face : dessiner un chiffre pour le faire classer.*
+
+Plus de détails sur le [portfolio](https://khadijah503.github.io/#/projet/triplegan).
+
 ## Résultats
 
 Précision sur les 10 000 images de test, avec 100 labels :
