@@ -1,9 +1,26 @@
-# MNIST avec 100 labels : Triple-GAN
+# MNIST avec seulement 100 labels : Triple-GAN
 
-Projet de groupe : classer les chiffres de MNIST
-alors qu'on ne connaît le label que de 100 images d'entraînement.
-La méthode utilisée est **Triple-GAN** (Li et al., NIPS 2017). On la compare à une **baseline** :
-le même CNN, entraîné uniquement sur les 100 images étiquetées.
+Classer les 10 000 images de test de MNIST alors qu'on ne connaît le label que de **100 images** d'entraînement (10 par chiffre). Les 59 900 autres images sont utilisées sans label, en apprentissage semi-supervisé.
+
+Méthode : **Triple-GAN** (Li et al., NIPS 2017), un classifieur, un générateur et un discriminateur appris ensemble, comparé à une baseline (le même CNN appris sur les 100 images seulement).
+
+**Démo en ligne** : [dessiner un chiffre et le faire classer, ou générer des chiffres](https://huggingface.co/spaces/8sylla/mnist-100-labels-triple-gan)
+
+Projet de groupe du Master 2 Machine Learning pour la Science des Données (Université Paris Cité), par Aya El Yaouti, Khadidiatou Diome et N'Faly Sylla.
+
+## Résultats
+
+Précision sur les 10 000 images de test, avec 100 labels :
+
+| Méthode | Graines | Précision |
+|---|---|---|
+| Baseline (CNN sur 100 images) | 5 | 83,89 % ± 2,83 |
+| Triple-GAN sans R_P | 1 | 97,84 % |
+| Triple-GAN complet | 3 | 97,55 % ± 0,22 |
+
+Dans la version Keras du dossier [`triple_gan_keras_nfaly/`](triple_gan_keras_nfaly/), un Triple-GAN amélioré (classifieur plus profond, discriminateur qui rejette aussi les vraies images mal étiquetées) descend à **2,45 % d'erreur**.
+
+**Stack** : Python, PyTorch, Keras / TensorFlow, NumPy, Matplotlib, Gradio (démo).
 
 ## Organisation du dossier
 
@@ -26,7 +43,7 @@ Deep Learning Project/
 │   └── justification_des_choix.md   fiche pour défendre les choix à l'oral
 ├── references/
 │   └── Li 17 Triple Generative Adversarial Nets.pdf
-└── data/                         MNIST, téléchargé automatiquement au premier lancement
+└── data/                         MNIST, téléchargé automatiquement (non versionné)
 ```
 
 ## Lancer les expériences
@@ -52,14 +69,6 @@ Sur un processeur sans GPU (Intel i3), une itération de Triple-GAN prend enviro
 Une expérience complète (6 000 itérations) dure environ 1 h 15, et le notebook complet un peu moins de 6 heures.
 Sur un GPU, ce serait beaucoup plus rapide.
 
-## Résultats
+## Pour aller plus loin
 
-Précision sur les 10 000 images de test, avec 100 labels :
-
-| Méthode | Graines | Précision |
-|---|---|---|
-| Baseline (CNN sur 100 images) | 5 | 83,89 % ± 2,83 |
-| Triple-GAN sans R_P | 1 | 97,84 % |
-| Triple-GAN complet | 3 | 97,55 % ± 0,22 |
-
-L'analyse complète est dans le rapport. Les fichiers bruts sont dans `resultats/*/resultats.json`.
+L'analyse complète est dans le [rapport](rapport/rapport.pdf). Les résultats bruts sont dans `resultats/*/resultats.json`. Les données MNIST sont téléchargées automatiquement au premier lancement.
